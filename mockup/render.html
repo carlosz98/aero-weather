@@ -1,0 +1,18 @@
+<!doctype html><meta charset="utf-8"><script src="music.js"></script>
+<script>
+async function render(which, seconds) {
+  const sr = 44100, ctx = new OfflineAudioContext(2, sr * seconds, sr);
+  const fade = ctx.createGain(); fade.connect(ctx.destination);
+  fade.gain.setValueAtTime(1, seconds - 4); fade.gain.linearRampToValueAtTime(0, seconds - 0.2);
+  AeroMusic[which](ctx, fade, 0.1, which === 'aero' ? 3 : 2);
+  const buf = await ctx.startRendering();
+  const L = buf.getChannelData(0), R = buf.getChannelData(1), n = L.length;
+  let peak = 0; for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(L[i]), Math.abs(R[i]));
+  const k = peak > 0.98 ? 0.98 / peak : 1;
+  const pcm = new Int16Array(n * 2);
+  for (let i = 0; i < n; i++) { pcm[2*i] = Math.max(-1, Math.min(1, L[i]*k)) * 32767; pcm[2*i+1] = Math.max(-1, Math.min(1, R[i]*k)) * 32767; }
+  const bytes = new Uint8Array(pcm.buffer); let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return { b64: btoa(s), peak };
+}
+</script>

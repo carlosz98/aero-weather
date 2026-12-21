@@ -1,0 +1,1046 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aero Weather — mockup</title>
+<link rel="stylesheet" href="fonts/nunito-sans/index.css">
+<style>
+/* ── tokens ─────────────────────────────────────────── */
+:root {
+  --sky-top: #1A86DA;   /* Sky Aqua */
+  --sky-mid: #6FCBFA;
+  --horizon: #D9F7FF;   /* Horizon Mint */
+  --lagoon: #0B3E66;    /* Deep Lagoon: text on glass */
+  --grass: #63C43A;     /* Aero Green */
+  --grass-deep: #2F8D1C;
+  --sun: #FFC93C;       /* Sun Gold */
+  --ink: var(--lagoon);
+  --ink-soft: rgba(11, 62, 102, .68);
+  --glass-top: rgba(255,255,255,.62);
+  --glass-bot: rgba(255,255,255,.24);
+  --glass-edge: rgba(255,255,255,.78);
+  --glass-shadow: 0 14px 34px rgba(9, 70, 125, .22);
+  --font: 'Nunito Sans Variable', 'Segoe UI', 'Frutiger', sans-serif;
+}
+body.night {
+  --sky-top: #041A44; --sky-mid: #0F3F7E; --horizon: #2C77AE;
+  --ink: #F2FAFF; --ink-soft: rgba(230, 244, 255, .72);
+  --glass-top: rgba(170,215,255,.20); --glass-bot: rgba(90,150,220,.06); --glass-edge: rgba(190,230,255,.38);
+  --glass-shadow: 0 14px 34px rgba(0, 8, 30, .45);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body { font-family: var(--font); color: var(--ink); background: var(--sky-top); overflow-x: hidden; }
+
+/* ── the sky ─────────────────────────────────────────── */
+.sky { position: fixed; inset: 0; z-index: -1; overflow: hidden;
+  background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 48%, var(--horizon) 82%); }
+.sun { position: absolute; right: 9vw; top: 22vh; width: 150px; height: 150px; border-radius: 50%;
+  background: radial-gradient(circle at 36% 32%, #FFF8D6 0 12%, #FFE27A 32%, var(--sun) 62%, #F7A51C 100%);
+  box-shadow: 0 0 60px 30px rgba(255, 214, 90, .45), 0 0 160px 80px rgba(255, 236, 160, .35); }
+.sun::before { content: ''; position: absolute; inset: -170px; border-radius: 50%; z-index: -1;
+  background: repeating-conic-gradient(rgba(255,255,255,.22) 0 4deg, transparent 4deg 18deg);
+  -webkit-mask: radial-gradient(circle, #000 20%, transparent 70%); mask: radial-gradient(circle, #000 20%, transparent 70%);
+  animation: spin 80s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.flare { position: absolute; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.5), rgba(255,255,255,0) 70%); }
+.cloud { position: absolute; width: 260px; height: 74px; border-radius: 60px;
+  background: linear-gradient(180deg, #FFFFFF 0%, #F1F9FF 55%, #CFE6FA 100%);
+  box-shadow: inset 0 -10px 18px rgba(110, 170, 225, .35), 0 12px 30px rgba(20, 90, 160, .12); }
+.cloud::before, .cloud::after { content: ''; position: absolute; border-radius: 50%;
+  background: linear-gradient(180deg, #FFFFFF 0%, #F4FAFF 70%, #E3F1FD 100%); }
+.cloud::before { width: 110px; height: 110px; left: 38px; top: -56px; }
+.cloud::after  { width: 140px; height: 140px; left: 104px; top: -82px; box-shadow: inset 10px 14px 0 rgba(255,255,255,.9); }
+body.night .cloud { filter: brightness(.62) saturate(.8); opacity: .9; }
+.cloud.night-only { display: none; }
+body.night .cloud.night-only { display: block; }
+.bubble { position: absolute; border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, rgba(255,255,255,.95) 0 9%, rgba(255,255,255,.18) 22%, rgba(140,225,255,.12) 55%, rgba(255,255,255,.55) 98%);
+  box-shadow: inset -6px -8px 16px rgba(80,170,255,.25), 0 6px 16px rgba(20,100,170,.12);
+  animation: float 9s ease-in-out infinite; }
+@keyframes float { 50% { transform: translateY(-22px); } }
+.hills { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 34vh; }
+body.night .sun, body.night .bubble { display: none; }
+.moon { display: none; position: absolute; right: 11vw; top: 24vh; width: 96px; height: 96px; border-radius: 50%;
+  background: radial-gradient(circle at 38% 35%, #fff, #D6E7FF 60%, #9DB9E6); box-shadow: 0 0 60px 20px rgba(170, 205, 255, .35); }
+body.night .moon { display: block; }
+.rain { display: none; position: absolute; inset: 0;
+  background: repeating-linear-gradient(105deg, transparent 0 22px, rgba(200,230,255,.22) 22px 23px, transparent 23px 47px);
+  background-size: 100% 140px; animation: rain .5s linear infinite; }
+body.night .rain { display: block; }
+@keyframes rain { to { background-position: -40px 140px; } }
+
+/* ── layout ─────────────────────────────────────────── */
+.app { width: min(1120px, 100% - 32px); margin: 0 auto; padding: 22px 0 32vh; }
+.topbar { display: flex; align-items: center; gap: 12px; }
+
+/* glass: a real material with a curved gloss on its top half */
+.glass { position: relative; isolation: isolate; border-radius: 24px; color: var(--ink);
+  background: linear-gradient(180deg, var(--glass-top), var(--glass-bot));
+  -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-shadow), inset 0 1px 0 rgba(255,255,255,.95), inset 0 -1px 0 rgba(255,255,255,.25); }
+.glass::before { content: ''; position: absolute; z-index: -1; left: 1px; right: 1px; top: 1px; height: 46%;
+  border-radius: 23px 23px 50% 50% / 23px 23px 18px 18px;
+  background: linear-gradient(180deg, rgba(255,255,255,.7), rgba(255,255,255,.08)); pointer-events: none; }
+body.night .glass::before { background: linear-gradient(180deg, rgba(255,255,255,.28), rgba(255,255,255,0)); }
+
+.search { flex: 1; display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 18px; border-radius: 999px; }
+.search::before { border-radius: 999px 999px 40% 40% / 24px 24px 12px 12px; }
+.search { min-width: 0; }
+.search input { flex: 1; min-width: 0; border: 0; background: none; font: inherit; font-size: 1rem; color: var(--ink); outline: none; }
+.search input::placeholder { color: var(--ink-soft); }
+.orb-btn { width: 48px; height: 48px; border-radius: 50%; border: 1px solid rgba(255,255,255,.8); cursor: pointer; display: grid; place-items: center;
+  background: radial-gradient(circle at 50% 30%, #A8ECFF 0, #2FB2F0 45%, #0B7DC6 100%);
+  box-shadow: 0 6px 16px rgba(8, 90, 160, .35), inset 0 2px 1px rgba(255,255,255,.9), inset 0 -6px 10px rgba(0,60,120,.35); }
+.orb-btn::after { content: ''; position: absolute; }
+.units { display: flex; height: 48px; padding: 4px; border-radius: 999px; }
+.units::before { border-radius: 999px 999px 40% 40% / 24px 24px 12px 12px; }
+.units button { border: 0; padding: 0 14px; border-radius: 999px; font: inherit; font-weight: 700; color: var(--ink-soft); background: none; cursor: pointer; }
+.units button[aria-pressed="true"] { color: #fff; background: linear-gradient(#5CCB2E, #2E9416); box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 2px 6px rgba(30,110,20,.4); }
+
+/* the one bold move: the place name, huge and thin, running off the left edge like a Zune menu */
+.place { margin: 26px 0 0; position: relative; }
+.place h1 { margin: 0 0 0 -0.07em; font-size: clamp(5rem, 17vw, 15rem); font-weight: 200; line-height: .82; letter-spacing: -0.045em;
+  color: #fff; text-shadow: 0 2px 0 rgba(255,255,255,.4), 0 10px 40px rgba(10,70,140,.35); white-space: nowrap; }
+.place p { margin: 10px 0 0 4px; font-size: 1.05rem; color: #fff; text-shadow: 0 1px 8px rgba(0,50,110,.35); }
+
+.now { display: flex; align-items: center; gap: 22px; margin: 26px 0 28px; }
+.temp { font-size: clamp(4.5rem, 9vw, 7.5rem); font-weight: 250; line-height: .9; color: #fff; text-shadow: 0 6px 30px rgba(10,70,140,.35); }
+.now .orb { width: 118px; height: 118px; flex: none; }
+.cond { color: #fff; text-shadow: 0 1px 8px rgba(0,50,110,.35); }
+.cond strong { display: block; font-size: 1.5rem; font-weight: 700; }
+.cond span { display: block; font-size: 1rem; opacity: .92; margin-top: 2px; }
+
+.pane { padding: 18px 22px 20px; }
+.pane h2 { margin: 0 0 14px; font-size: 1.02rem; font-weight: 800; letter-spacing: .01em; }
+
+/* hours: a row of water bubbles */
+.hours { display: flex; gap: 12px; overflow-x: auto; padding: 4px 2px 8px; scrollbar-width: none; }
+.hour { flex: none; width: 78px; text-align: center; }
+.hour time { display: block; font-size: .86rem; font-weight: 600; color: var(--ink-soft); margin-bottom: 6px; }
+.drop { width: 70px; height: 70px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center; position: relative;
+  background: radial-gradient(circle at 34% 26%, rgba(255,255,255,.95) 0 8%, rgba(255,255,255,.35) 26%, rgba(150,220,255,.25) 60%, rgba(255,255,255,.65) 100%);
+  box-shadow: inset -5px -7px 12px rgba(40,140,230,.22), 0 6px 14px rgba(10,80,150,.15); }
+body.night .drop { background: radial-gradient(circle at 34% 26%, rgba(255,255,255,.6) 0 7%, rgba(255,255,255,.12) 26%, rgba(90,160,255,.18) 60%, rgba(200,230,255,.35) 100%); }
+.drop svg { width: 34px; height: 34px; }
+.hour b { display: block; margin-top: 7px; font-size: 1.1rem; font-weight: 700; }
+.hour.now-h time { color: var(--ink); font-weight: 800; }
+
+.grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 18px; margin-top: 18px; }
+/* 7 days: temperature tubes like a Vista progress bar */
+.days { list-style: none; margin: 0; padding: 0; }
+.days li { display: grid; grid-template-columns: 3.6rem 34px 2.6rem 2.4rem 1fr 2.4rem; align-items: center; gap: 10px; padding: 8px 0;
+  border-top: 1px solid rgba(255,255,255,.45); }
+body.night .days li { border-color: rgba(255,255,255,.14); }
+.days li:first-child { border-top: 0; }
+.days .d { font-weight: 700; }
+.days svg { width: 32px; height: 32px; }
+.days .p { font-size: .82rem; font-weight: 700; color: #1C8FD6; }
+body.night .days .p { color: #8FD1FF; }
+.days .lo { text-align: right; color: var(--ink-soft); font-weight: 600; }
+.days .hi { font-weight: 800; }
+.tube { position: relative; height: 12px; border-radius: 99px; background: rgba(255,255,255,.4); box-shadow: inset 0 1px 3px rgba(0,60,120,.25); }
+body.night .tube { background: rgba(255,255,255,.12); }
+.tube i { position: absolute; top: 0; bottom: 0; border-radius: 99px;
+  background: linear-gradient(90deg, #39B8F5, #7ED957 55%, #FFC93C);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.85), 0 1px 4px rgba(20,120,200,.35); }
+.tube i::after { content: ''; position: absolute; left: 3px; right: 3px; top: 1px; height: 45%; border-radius: 99px; background: rgba(255,255,255,.55); }
+
+/* today: a sun path plus four readings */
+.arc { position: relative; margin: 2px 0 16px; }
+.arc svg { display: block; width: 100%; height: 112px; overflow: visible; }
+.arc .times { display: flex; justify-content: space-between; font-size: .86rem; font-weight: 600; color: var(--ink-soft); margin-top: 6px; }
+.readings { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 18px; margin: 0; }
+.readings div { display: flex; flex-direction: column; }
+.readings dt { font-size: .86rem; color: var(--ink-soft); font-weight: 600; }
+.readings dd { margin: 2px 0 0; font-size: 1.35rem; font-weight: 700; }
+
+/* raindrops resting on the glass at night */
+body.night .wet::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background:
+    radial-gradient(circle at 12% 30%, rgba(255,255,255,.55) 0 2px, transparent 3px),
+    radial-gradient(circle at 34% 70%, rgba(255,255,255,.45) 0 3px, transparent 4px),
+    radial-gradient(circle at 58% 22%, rgba(255,255,255,.5) 0 2px, transparent 3px),
+    radial-gradient(circle at 77% 64%, rgba(255,255,255,.4) 0 4px, transparent 5px),
+    radial-gradient(circle at 90% 35%, rgba(255,255,255,.5) 0 2px, transparent 3px),
+    radial-gradient(circle at 46% 88%, rgba(255,255,255,.45) 0 2px, transparent 3px);
+  background-size: 220px 140px; opacity: .8; }
+
+
+/* ── style pass: more Aero ───────────────────────────── */
+/* glossy, reflective type: the city name and the temperature sit on the sky like chrome lettering with a mirror image underneath */
+.place h1, .temp {
+  background: linear-gradient(180deg, #FFFFFF 0%, #FFFFFF 46%, #D7F2FF 54%, #FFFFFF 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 8px 22px rgba(8, 70, 140, .35));
+  -webkit-box-reflect: below -0.16em linear-gradient(transparent 62%, rgba(255,255,255,.28)); }
+.temp { -webkit-box-reflect: below -0.12em linear-gradient(transparent 60%, rgba(255,255,255,.25)); }
+body.night .place h1, body.night .temp { background: linear-gradient(180deg, #FFFFFF 0%, #EAF6FF 46%, #9FD4FF 54%, #E6F4FF 100%);
+  -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 0 24px rgba(120, 190, 255, .45)); }
+
+/* Vista-style light ribbons sweeping across the sky */
+.aurora { position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: screen; opacity: .9; }
+body.night .aurora { opacity: .45; }
+
+/* lens flare chain from the sun */
+.flare.hex { border-radius: 30%; transform: rotate(20deg); background: radial-gradient(circle, rgba(170,240,255,.35), rgba(255,255,255,0) 70%); }
+body.night .flare { display: none; }
+
+/* glass gets an aqua rim glow and a diagonal reflection, like a Vista window */
+.glass { box-shadow: var(--glass-shadow), 0 0 0 1px rgba(255,255,255,.25), 0 0 26px rgba(130, 220, 255, .28),
+  inset 0 1px 0 rgba(255,255,255,.95), inset 0 -1px 0 rgba(255,255,255,.25); }
+.glass.pane { background:
+  linear-gradient(118deg, transparent 0 58%, rgba(255,255,255,.16) 58.5% 64%, transparent 64.5%),
+  linear-gradient(180deg, var(--glass-top), var(--glass-bot)); }
+
+/* pane titles get a small glossy orb, like gadget headers */
+.pane h2 { display: flex; align-items: center; gap: 9px; }
+.pane h2::before { content: ''; width: 14px; height: 14px; border-radius: 50%; flex: none;
+  background: radial-gradient(circle at 35% 30%, #fff 0 18%, #6FE0FF 45%, #0E8ED8 100%);
+  box-shadow: 0 1px 3px rgba(0,80,150,.4), inset 0 -2px 3px rgba(0,60,120,.3); }
+
+/* the current hour is the selected bubble: Aero green */
+.hour.now-h .drop { background: radial-gradient(circle at 34% 26%, rgba(255,255,255,.95) 0 8%, rgba(220,255,190,.55) 26%, rgba(120,220,70,.45) 62%, rgba(60,170,30,.75) 100%);
+  box-shadow: inset -5px -7px 12px rgba(40,130,20,.3), 0 6px 18px rgba(60,170,30,.35); }
+
+/* bubbles get a faint rainbow rim, like soap film */
+.bubble::after { content: ''; position: absolute; inset: -1px; border-radius: 50%; padding: 2px;
+  background: conic-gradient(from 200deg, rgba(255,120,200,.45), rgba(255,240,120,.45), rgba(120,255,200,.45), rgba(120,180,255,.5), rgba(255,120,200,.45));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; opacity: .6; }
+
+/* a little sparkle along the hill tops */
+.glint { position: absolute; width: 14px; height: 14px; background:
+  radial-gradient(circle, #fff 0 18%, transparent 20%),
+  linear-gradient(#fff, #fff) center/2px 100% no-repeat, linear-gradient(#fff, #fff) center/100% 2px no-repeat;
+  filter: drop-shadow(0 0 4px #fff); opacity: .85; animation: twinkle 3.2s ease-in-out infinite; }
+@keyframes twinkle { 50% { opacity: .2; transform: scale(.6) rotate(45deg); } }
+body.night .glint { display: none; }
+
+/* bokeh: soft out-of-focus light in the sky */
+.bokeh { position: absolute; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.55), rgba(255,255,255,.12) 60%, rgba(255,255,255,0) 72%); filter: blur(1px); }
+body.night .bokeh { background: radial-gradient(circle, rgba(150,210,255,.35), rgba(150,210,255,0) 70%); }
+/* fresh glossy leaves growing from the hills */
+.leaves { position: absolute; bottom: 0; width: 220px; height: 220px; }
+.leaves.l { left: -20px; } .leaves.r { right: -30px; transform: scaleX(-1); }
+body.night .leaves { filter: brightness(.45) saturate(.7); }
+.cond span { text-shadow: 0 1px 6px rgba(0,50,110,.55); }
+
+@media (max-width: 760px) {
+  .grid { grid-template-columns: 1fr; }
+  .now { gap: 14px; }
+  .now .orb { width: 86px; height: 86px; }
+  .sun { width: 96px; height: 96px; right: -10px; }
+  .units button { padding: 0 9px; }
+  .topbar { gap: 8px; }
+  .orb-btn, .search, .units { height: 44px; }
+  .orb-btn { width: 44px; flex: none; }
+  .cloud { transform: scale(.5) !important; transform-origin: right top; }
+  .days li { grid-template-columns: 3rem 30px 2.4rem 2.2rem 1fr 2.2rem; gap: 8px; }
+}
+
+/* ══ v3: fix pass ══════════════════════════════════════════════════ */
+/* panes: clearer, whiter glass so the hills behind never tint the text green */
+:root { --pane-top: rgba(255,255,255,.72); --pane-bot: rgba(240,250,255,.58); }
+body.night { --pane-top: rgba(150,200,255,.22); --pane-bot: rgba(60,110,190,.16); }
+.glass.pane { background:
+  linear-gradient(118deg, transparent 0 58%, rgba(255,255,255,.16) 58.5% 64%, transparent 64.5%),
+  linear-gradient(180deg, var(--pane-top), var(--pane-bot));
+  -webkit-backdrop-filter: blur(22px) saturate(1.05); backdrop-filter: blur(22px) saturate(1.05); }
+
+/* the big temperature: a touch heavier with a deeper shadow so it holds on a pale sky */
+.temp { font-weight: 300; filter: drop-shadow(0 4px 14px rgba(6, 55, 115, .5)); }
+.place h1 { filter: drop-shadow(0 6px 18px rgba(6, 55, 115, .42)); }
+/* condition text sits on its own frosted chip */
+.cond { padding: 12px 18px 13px; border-radius: 18px; background: rgba(8, 64, 130, .26);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  border: 1px solid rgba(255,255,255,.35); box-shadow: inset 0 1px 0 rgba(255,255,255,.4); }
+.cond span { opacity: 1; font-weight: 600; text-shadow: none; }
+body.night .cond { background: rgba(0, 20, 60, .35); }
+
+/* 24 hours: scrolls, fades at the edge, rain chance under the bubbles */
+.hours { -webkit-mask: linear-gradient(90deg, #000 0 90%, transparent); mask: linear-gradient(90deg, #000 0 90%, transparent); padding-right: 60px; cursor: grab; }
+.hour .pp { display: block; height: 1.1em; margin-top: 2px; font-size: .78rem; font-weight: 800; color: #1C8FD6; }
+body.night .hour .pp { color: #8FD1FF; }
+.hour.daybreak time { color: var(--ink); font-weight: 800; }
+.scroll-hint { float: right; margin-top: -34px; display: flex; gap: 6px; }
+.scroll-hint button { display: grid; place-items: center; padding: 0; width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(255,255,255,.85); cursor: pointer; color: #fff;
+  background: radial-gradient(circle at 50% 30%, #A8ECFF 0, #2FB2F0 45%, #0B7DC6 100%);
+  box-shadow: 0 3px 8px rgba(8,90,160,.3), inset 0 1px 1px rgba(255,255,255,.9); font: 700 14px/1 var(--font); }
+/* glossier night icons in the bubbles */
+.drop svg { width: 40px; height: 40px; filter: drop-shadow(0 2px 3px rgba(0, 50, 110, .25)); }
+body.night .drop svg { filter: drop-shadow(0 0 6px rgba(170, 210, 255, .7)); }
+
+/* today: a wide sun path with sunrise and sunset at its feet */
+.arc svg { height: 132px; }
+.arc .times { margin-top: -4px; }
+.arc .times span { display: flex; flex-direction: column; line-height: 1.2; }
+.arc .times span:last-child { text-align: right; }
+.arc .times b { font-size: 1.05rem; color: var(--ink); }
+.arc .times { align-items: flex-end; } .arc .times .daylen { text-align: center; font-size: .86rem; font-weight: 700; color: var(--ink-soft); padding-bottom: .15em; }
+.readings { grid-template-columns: 1fr 1fr; border-top: 1px solid rgba(255,255,255,.5); padding-top: 14px; }
+body.night .readings { border-color: rgba(255,255,255,.14); }
+
+/* saved cities: glossy pills */
+.cities { display: flex; gap: 8px; margin-top: 12px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
+.city { flex: none; display: flex; align-items: center; gap: 7px; height: 38px; padding: 0 14px 0 8px; border-radius: 999px; font: inherit; font-weight: 700; font-size: .92rem; cursor: pointer; color: var(--ink); }
+.city::before { border-radius: 999px 999px 40% 40% / 19px 19px 10px 10px; }
+.city svg { width: 26px; height: 26px; }
+.city small { font-weight: 600; color: var(--ink-soft); font-size: .92rem; }
+.city.on { color: #fff; background: linear-gradient(#5CCB2E, #2E9416); border-color: rgba(255,255,255,.8);
+  box-shadow: 0 4px 12px rgba(30,110,20,.35), inset 0 1px 0 rgba(255,255,255,.75); }
+.city.on small { color: rgba(255,255,255,.88); }
+.city.add { padding: 0; width: 38px; justify-content: center; font-size: 1.3rem; font-weight: 400; }
+
+/* weather alert: a glossy amber bar */
+.alert { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 10px 16px 10px 10px; border-radius: 18px; color: #4A2A00;
+  background: linear-gradient(180deg, #FFE9A8 0%, #FFC94A 52%, #F5A623 100%); border: 1px solid rgba(255,255,255,.85);
+  box-shadow: 0 8px 22px rgba(190, 110, 0, .28), inset 0 1px 0 rgba(255,255,255,.9); position: relative; overflow: hidden; }
+.alert::before { content: ''; position: absolute; left: 1px; right: 1px; top: 1px; height: 48%; border-radius: 17px 17px 40% 40% / 17px 17px 10px 10px;
+  background: linear-gradient(rgba(255,255,255,.75), rgba(255,255,255,.1)); pointer-events: none; }
+.alert .ico { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 900; font-size: 1.1rem; position: relative;
+  background: radial-gradient(circle at 50% 30%, #FFB36B 0, #F07A12 55%, #C45400 100%); box-shadow: inset 0 1px 1px rgba(255,255,255,.9), 0 2px 5px rgba(150,70,0,.4); }
+.alert div { position: relative; flex: 1; min-width: 0; }
+.alert strong { display: block; font-size: 1rem; }
+.alert span { display: block; font-size: .88rem; font-weight: 600; }
+.alert .more { position: relative; font-weight: 800; font-size: .88rem; white-space: nowrap; }
+
+/* temperature tubes colored by the actual temperatures */
+.tube i { background: var(--tg); }
+
+/* rain in the next 2 hours */
+.rainnow { margin-top: 18px; }
+.rainnow h2 { margin-bottom: 4px; }
+.rainnow.dry .bars, .rainnow.dry .barx { display: none; } .rainnow.dry .head { margin: 0; font-size: 1rem; }
+.rainnow .head { font-size: 1.15rem; font-weight: 800; margin: 0 0 12px; }
+.bars { display: grid; grid-template-columns: repeat(8, 1fr); align-items: end; gap: 10px; height: 96px; padding-bottom: 2px;
+  border-bottom: 2px dotted rgba(11,62,102,.25); }
+body.night .bars { border-color: rgba(255,255,255,.25); }
+.bars i { display: block; border-radius: 10px 10px 4px 4px; min-height: 4px; position: relative;
+  background: linear-gradient(180deg, #8FE3FF, #1C8FD6); box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 3px 8px rgba(20,110,200,.25); }
+.bars i::after { content: ''; position: absolute; left: 3px; right: 3px; top: 2px; height: 40%; border-radius: 8px; background: rgba(255,255,255,.5); }
+.bars i.dry { background: rgba(255,255,255,.55); box-shadow: none; }
+.bars i.dry::after { display: none; }
+.barx { display: flex; justify-content: space-between; margin-top: 6px; font-size: .82rem; font-weight: 700; color: var(--ink-soft); }
+.legend { display: flex; gap: 14px; font-size: .8rem; font-weight: 700; color: var(--ink-soft); margin-top: 4px; }
+
+/* details: six small glass tiles */
+.details { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 18px; }
+.tile { padding: 16px 18px 18px; display: flex; flex-direction: column; min-height: 150px; }
+.tile h3 { margin: 0; font-size: .86rem; font-weight: 800; color: var(--ink-soft); }
+.tile .big { font-size: 2rem; font-weight: 800; line-height: 1.1; margin-top: 8px; }
+.tile .big small { font-size: 1rem; font-weight: 700; }
+.tile p { margin: auto 0 0; font-size: .88rem; font-weight: 600; color: var(--ink-soft); line-height: 1.35; }
+.gauge { width: 100%; max-width: 190px; height: 78px; display: block; margin: 6px 0 0; overflow: visible; }
+.aq { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.aq .orbdot { width: 40px; height: 40px; border-radius: 50%; flex: none;
+  background: radial-gradient(circle at 36% 28%, #fff 0 12%, #A6F07A 35%, #3FAE1E 100%); box-shadow: 0 3px 8px rgba(40,130,20,.35), inset 0 -3px 5px rgba(0,80,0,.25); }
+.aq .big { margin: 0; }
+.scale { position: relative; height: 10px; border-radius: 99px; margin: 12px 0 10px;
+  background: linear-gradient(90deg, #5BD13A, #FFD33C 30%, #FF9A2E 50%, #F0453A 70%, #9B4DCA 88%, #7A1F3D);
+  box-shadow: inset 0 1px 2px rgba(0,0,0,.2); }
+.scale::after { content: ''; position: absolute; top: -4px; left: var(--at); width: 18px; height: 18px; margin-left: -9px; border-radius: 50%;
+  background: radial-gradient(circle at 40% 30%, #fff, #DDEFFF); box-shadow: 0 2px 5px rgba(0,50,110,.4); }
+.tile { position: relative; } .compass { position: absolute; right: 16px; top: 14px; width: 62px; height: 62px; }
+
+/* radar */
+.radar { margin-top: 18px; }
+.radar .map { position: relative; border-radius: 16px; overflow: hidden; aspect-ratio: 16 / 7; border: 1px solid rgba(255,255,255,.8);
+  box-shadow: inset 0 2px 10px rgba(0,50,110,.25); }
+.radar .map svg { display: block; width: 100%; height: 100%; }
+.radar .map::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgba(255,255,255,.35), rgba(255,255,255,0) 40%); }
+.scrub { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+.scrub .orb-btn { width: 40px; height: 40px; flex: none; }
+.scrub .track { flex: 1; height: 10px; border-radius: 99px; background: rgba(255,255,255,.45); box-shadow: inset 0 1px 3px rgba(0,60,120,.25); position: relative; }
+body.night .scrub .track { background: rgba(255,255,255,.14); }
+.scrub .track i { position: absolute; left: 0; top: 0; bottom: 0; width: 62%; border-radius: 99px; background: linear-gradient(90deg, #39B8F5, #7ED957);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.85); }
+.scrub .track b { position: absolute; left: 62%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%;
+  background: radial-gradient(circle at 40% 30%, #fff, #D6ECFF); box-shadow: 0 2px 6px rgba(0,50,110,.4); }
+.scrub span { font-size: .86rem; font-weight: 800; white-space: nowrap; }
+
+/* loading: bubbles rise while the sky is fetched */
+.loading { position: fixed; inset: 0; z-index: 20; display: none; place-items: center; text-align: center; color: #fff; }
+body.is-loading .loading { display: grid; }
+body.is-loading .app { visibility: hidden; }
+.loading .big-orb { width: 140px; height: 140px; margin: 0 auto 22px; border-radius: 50%; position: relative;
+  background: radial-gradient(circle at 34% 26%, rgba(255,255,255,.98) 0 9%, rgba(255,255,255,.35) 26%, rgba(150,220,255,.3) 60%, rgba(255,255,255,.75) 100%);
+  box-shadow: inset -10px -14px 24px rgba(40,140,230,.3), 0 10px 40px rgba(10,80,150,.25); animation: breathe 2.4s ease-in-out infinite; }
+.loading .big-orb svg { position: absolute; inset: 28px; width: 84px; height: 84px; animation: spin 6s linear infinite; }
+@keyframes breathe { 50% { transform: scale(1.06); } }
+.loading p { margin: 0; font-size: 1.35rem; font-weight: 700; text-shadow: 0 2px 10px rgba(0,50,110,.45); }
+.loading small { display: block; margin-top: 6px; font-size: 1rem; font-weight: 600; opacity: .9; }
+.rise { position: absolute; bottom: -60px; border-radius: 50%; animation: rise 6s linear infinite;
+  background: radial-gradient(circle at 32% 28%, rgba(255,255,255,.95) 0 10%, rgba(255,255,255,.2) 26%, rgba(140,225,255,.15) 58%, rgba(255,255,255,.6) 98%); }
+@keyframes rise { to { transform: translateY(-115vh) translateX(30px); } }
+
+@media (max-width: 760px) {
+  .details { grid-template-columns: 1fr 1fr; gap: 12px; }
+  .tile { min-height: 140px; padding: 14px; }
+  .tile .big { font-size: 1.6rem; }
+  .now { flex-wrap: wrap; }
+  .cond { flex-basis: 100%; }
+  .scroll-hint { display: none; }
+  .alert .more { display: none; }
+  .radar .map { aspect-ratio: 4 / 3; }
+  .bars { gap: 6px; }
+}
+
+/* ══ living sky ════════════════════════════════════════════════════ */
+/* clouds drift slowly across and bob a little (translate composes with each cloud's own scale) */
+.cloud { animation: drift 46s ease-in-out infinite alternate, bob 7s ease-in-out infinite; }
+.cloud:nth-of-type(2n) { animation-duration: 60s, 9s; animation-delay: -20s, -3s; }
+@keyframes drift { from { translate: 0 0; } to { translate: -9vw 0; } }
+@keyframes bob { 50% { margin-top: -8px; } }
+/* the sun breathes: its glow swells and its rays turn */
+.sun { animation: glow 5s ease-in-out infinite; }
+@keyframes glow { 50% { box-shadow: 0 0 80px 42px rgba(255, 214, 90, .58), 0 0 210px 110px rgba(255, 236, 160, .42); } }
+.sun::after { content: ''; position: absolute; inset: -40px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgba(255,250,220,.55) 0 30%, rgba(255,250,220,0) 70%); animation: halo 5s ease-in-out infinite; }
+@keyframes halo { 50% { transform: scale(1.18); opacity: .6; } }
+/* lens flares shimmer in turn */
+.flare { animation: shimmer 6s ease-in-out infinite; }
+.flare:nth-of-type(2) { animation-delay: -1.5s; } .flare:nth-of-type(3) { animation-delay: -3s; } .flare:nth-of-type(4) { animation-delay: -4.5s; }
+@keyframes shimmer { 50% { opacity: .35; transform: scale(.85) rotate(20deg); } }
+/* light ribbons flow sideways and breathe */
+.aurora path { animation: flow 18s ease-in-out infinite alternate; transform-box: fill-box; }
+.aurora path:nth-child(even) { animation-duration: 24s; animation-delay: -8s; }
+@keyframes flow { from { transform: translate(-30px, 8px); opacity: .75; } to { transform: translate(40px, -12px); opacity: 1; } }
+/* bokeh drifts like dust in sunlight */
+.bokeh { animation: float 12s ease-in-out infinite, fade 8s ease-in-out infinite; }
+.bokeh:nth-of-type(odd) { animation-delay: -4s, -2s; }
+@keyframes fade { 50% { opacity: .45; } }
+/* leaves sway in the breeze */
+.leaves.l { transform-origin: 10% 100%; animation: sway 6s ease-in-out infinite; }
+.leaves.r { transform-origin: 10% 100%; animation: sway-r 7s ease-in-out infinite; }
+@keyframes sway { 50% { transform: rotate(3deg); } }
+@keyframes sway-r { 0%, 100% { transform: scaleX(-1) rotate(0); } 50% { transform: scaleX(-1) rotate(-3deg); } }
+/* rain: two layers at different speeds for depth, plus drops running down the glass */
+.rain::after { content: ''; position: absolute; inset: 0;
+  background: repeating-linear-gradient(105deg, transparent 0 34px, rgba(220,240,255,.14) 34px 35px, transparent 35px 71px);
+  background-size: 100% 220px; animation: rain .85s linear infinite; }
+body.night .wet > .trickle { content: ''; position: absolute; z-index: 2; top: -10%; width: 3px; height: 14px; border-radius: 3px; pointer-events: none;
+  left: 23%; width: 5px; border-radius: 50% 50% 50% 50% / 30% 30% 70% 70%; background: radial-gradient(circle at 40% 70%, #fff 0 25%, rgba(200,230,255,.5) 60%, rgba(255,255,255,0)); box-shadow: 280px -60px 0 -1px rgba(220,240,255,.5), 540px 30px 0 -1px rgba(220,240,255,.45);
+  animation: trickle 4.5s cubic-bezier(.6,0,.9,.6) infinite; height: 9px; }
+@keyframes trickle { to { top: 105%; } }
+/* glass panes catch a slow sweep of light */
+.glass.pane { background-size: 220% 100%, 100% 100%; animation: sheen 14s ease-in-out infinite; }
+@keyframes sheen { 0%, 100% { background-position: 0% 0, 0 0; } 50% { background-position: 100% 0, 0 0; } }
+/* lightning flash for storms (used by the stormy scene in the real app) */
+.flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+body.storm .flash { animation: flash 9s infinite; }
+@keyframes flash { 0%, 91%, 100% { opacity: 0; } 92% { opacity: .55; } 93% { opacity: .1; } 94% { opacity: .4; } 96% { opacity: 0; } }
+
+/* ══ v4: tabs + useful features ═══════════════════════════════════ */
+.tabs { display: flex; gap: 4px; padding: 5px; border-radius: 999px; margin: 0 0 18px; width: max-content; max-width: 100%; }
+.tabs::before { border-radius: 999px 999px 40% 40% / 24px 24px 12px 12px; }
+.tabs button { border: 0; background: none; font: inherit; font-weight: 800; font-size: .95rem; color: var(--ink-soft); padding: 9px 20px; border-radius: 999px; cursor: pointer; }
+.tabs button[aria-selected="true"] { color: #fff; background: radial-gradient(ellipse at 50% 0%, #A8ECFF 0, #2FB2F0 50%, #0B7DC6 100%);
+  box-shadow: 0 3px 10px rgba(8,90,160,.35), inset 0 1px 1px rgba(255,255,255,.9); }
+.view { display: none; } .view.on { display: block; }
+
+/* today's brief: four quick answers in one card */
+.brief { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; padding: 16px 8px; margin-bottom: 18px; }
+.brief > div { display: flex; gap: 12px; align-items: flex-start; padding: 2px 14px; border-left: 1px solid rgba(255,255,255,.55); }
+body.night .brief > div { border-color: rgba(255,255,255,.14); }
+.brief > div:first-child { border-left: 0; }
+.bico { width: 40px; height: 40px; flex: none; border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(circle at 50% 22%, #BDEBFF 0, #3DB5F2 45%, #0B6FB8 100%); box-shadow: inset 0 1px 1px #fff, 0 3px 8px rgba(10,90,160,.3); }
+.bico svg { width: 22px; height: 22px; filter: drop-shadow(0 1px 1.5px rgba(0,50,110,.55)); }
+.bico.warm { background: radial-gradient(circle at 50% 22%, #FFE3A6 0, #F7A21E 50%, #C96A00 100%); }
+.bico.green { background: radial-gradient(circle at 50% 22%, #CFF7B0 0, #5CC22E 50%, #23780F 100%); }
+.brief b { display: block; font-size: .98rem; line-height: 1.25; }
+.brief p > span { display: block; font-size: .84rem; font-weight: 600; color: var(--ink-soft); line-height: 1.3; margin-top: 2px; }
+
+/* commute + transit */
+.commute { display: grid; grid-template-columns: 1.3fr 1fr; gap: 26px; }
+.legs { display: grid; gap: 10px; }
+.leg { display: grid; grid-template-columns: 4.6rem 34px 1fr auto; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.45); }
+body.night .leg { background: rgba(255,255,255,.08); }
+.leg svg { width: 32px; height: 32px; }
+.leg small { display: block; font-size: .8rem; color: var(--ink-soft); font-weight: 700; }
+.leg strong { font-size: .98rem; }
+.leg .t { font-size: 1.25rem; font-weight: 800; }
+.edit { font-size: .82rem; font-weight: 800; color: #1C8FD6; margin-top: 2px; }
+body.night .edit { color: #8FD1FF; }
+.lines { display: grid; gap: 8px; }
+.line { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: .95rem; }
+.bullet { width: 26px; height: 26px; border-radius: 50%; color: #fff; font-weight: 900; font-size: .85rem; display: grid; place-items: center;
+  box-shadow: inset 0 1px 1px rgba(255,255,255,.7), 0 1px 3px rgba(0,0,0,.25); flex: none; }
+.line .st { margin-left: auto; font-size: .84rem; padding: 3px 10px; border-radius: 99px; background: rgba(99,196,58,.2); color: #2E7D16; }
+.line .st.warn { background: rgba(245,166,35,.25); color: #9A5A00; }
+body.night .line .st { color: #A8F07E; } body.night .line .st.warn { color: #FFD27A; }
+.sub { font-size: .8rem; font-weight: 700; color: var(--ink-soft); margin: 2px 0 0; }
+
+/* charts */
+.daypick { display: flex; gap: 8px; margin-bottom: 16px; overflow-x: auto; scrollbar-width: none; }
+.daypick button { flex: none; border: 1px solid rgba(255,255,255,.8); border-radius: 999px; padding: 7px 16px; font: inherit; font-weight: 800; font-size: .9rem; color: var(--ink); cursor: pointer;
+  background: linear-gradient(180deg, rgba(255,255,255,.75), rgba(255,255,255,.35)); }
+body.night .daypick button { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.3); }
+.daypick button.on { color: #fff; background: linear-gradient(#5CCB2E, #2E9416); box-shadow: inset 0 1px 0 rgba(255,255,255,.7); }
+.chart { margin-top: 18px; }
+.chart svg { display: block; width: 100%; height: 190px; overflow: visible; }
+.chart.small svg { height: 120px; }
+.axis { display: flex; justify-content: space-between; font-size: .8rem; font-weight: 700; color: var(--ink-soft); margin-top: 6px; }
+.summary { font-size: 1.05rem; font-weight: 700; margin: -6px 0 4px; }
+
+/* plan */
+.plan-form { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 10px; }
+.field { display: flex; flex-direction: column; gap: 4px; padding: 8px 14px; border-radius: 16px; background: rgba(255,255,255,.55); border: 1px solid rgba(255,255,255,.85); box-shadow: inset 0 1px 3px rgba(0,60,120,.12); }
+body.night .field { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.25); }
+.field small { font-size: .76rem; font-weight: 800; color: var(--ink-soft); }
+.field b { font-size: 1.05rem; }
+.go { border: 1px solid rgba(255,255,255,.85); border-radius: 16px; padding: 0 22px; font: inherit; font-weight: 800; color: #fff; cursor: pointer;
+  background: linear-gradient(#5CCB2E, #2E9416); box-shadow: 0 4px 12px rgba(30,110,20,.35), inset 0 1px 0 rgba(255,255,255,.75); }
+.result { display: grid; grid-template-columns: auto 1fr auto; gap: 20px; align-items: center; margin-top: 18px; padding: 16px 18px; border-radius: 18px; background: rgba(255,255,255,.45); }
+body.night .result { background: rgba(255,255,255,.08); }
+.result > svg { width: 84px; height: 84px; }
+.result .rt { font-size: 2.6rem; font-weight: 300; line-height: 1; }
+.result p { margin: 4px 0 0; font-weight: 600; color: var(--ink-soft); }
+.verdict { padding: 10px 18px; border-radius: 999px; color: #fff; font-weight: 800; text-align: center; background: linear-gradient(#5CCB2E, #2E9416);
+  box-shadow: 0 4px 12px rgba(30,110,20,.3), inset 0 1px 0 rgba(255,255,255,.75); }
+.history { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.history div { padding: 14px 16px; border-radius: 16px; background: rgba(255,255,255,.45); }
+body.night .history div { background: rgba(255,255,255,.08); }
+.history small { display: block; font-size: .8rem; font-weight: 800; color: var(--ink-soft); }
+.history b { display: block; font-size: 1.6rem; font-weight: 800; margin-top: 4px; }
+.history span { font-size: .84rem; font-weight: 600; color: var(--ink-soft); }
+
+/* alerts & settings */
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 18px; }
+.two:first-child { margin-top: 0; }
+.toggles { list-style: none; margin: 0; padding: 0; }
+.toggles li { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-top: 1px solid rgba(255,255,255,.5); }
+body.night .toggles li { border-color: rgba(255,255,255,.14); }
+.toggles li:first-child { border-top: 0; }
+.toggles div { flex: 1; } .toggles b { display: block; font-size: .98rem; } .toggles span { font-size: .84rem; font-weight: 600; color: var(--ink-soft); }
+.sw { width: 52px; height: 30px; border-radius: 99px; position: relative; flex: none; background: rgba(11,62,102,.18); box-shadow: inset 0 1px 3px rgba(0,40,90,.3); }
+.sw::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: radial-gradient(circle at 40% 30%, #fff, #DDEBF7); box-shadow: 0 2px 4px rgba(0,40,90,.35); transition: left .2s; }
+.sw.on { background: linear-gradient(#5CCB2E, #2E9416); box-shadow: inset 0 1px 3px rgba(0,60,0,.35), inset 0 1px 0 rgba(255,255,255,.5); }
+.sw.on::after { left: 25px; }
+.chip { font-size: .84rem; font-weight: 800; padding: 4px 10px; border-radius: 99px; background: rgba(255,255,255,.6); border: 1px solid rgba(255,255,255,.9); }
+body.night .chip { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.3); }
+/* the widget and the share card */
+.widget { width: 200px; height: 200px; border-radius: 34px; padding: 18px; color: #fff; position: relative; overflow: hidden; flex: none;
+  background: linear-gradient(180deg, #2FA0F0 0%, #7DD3FB 70%, #CFF3FF 100%); box-shadow: 0 12px 30px rgba(9,70,125,.3), inset 0 1px 0 rgba(255,255,255,.8); }
+.widget::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 46%; background: linear-gradient(rgba(255,255,255,.45), rgba(255,255,255,0)); border-radius: 34px 34px 50% 50% / 34px 34px 20px 20px; }
+.widget small { font-weight: 800; font-size: .9rem; position: relative; }
+.widget .wt { font-size: 3.6rem; font-weight: 300; line-height: 1; margin-top: 4px; position: relative; }
+.widget svg { position: absolute; right: 12px; top: 40px; width: 70px; height: 70px; }
+.widget p { position: absolute; left: 18px; bottom: 14px; margin: 0; font-weight: 700; font-size: .86rem; line-height: 1.3; text-shadow: 0 1px 4px rgba(0,60,120,.4); }
+.share-row { display: flex; gap: 20px; align-items: center; }
+.share-row p { margin: 0 0 12px; font-weight: 600; color: var(--ink-soft); }
+.moon-row { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-weight: 700; font-size: .9rem; }
+.moon-row i { width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 70% 50%, #F4F8FF 0 48%, transparent 50%), #2A3E66; box-shadow: 0 0 10px rgba(180,210,255,.6); }
+
+@media (max-width: 760px) {
+  .tabs { width: 100%; justify-content: space-between; }
+  .tabs button { padding: 9px 12px; font-size: .88rem; }
+  .brief { grid-template-columns: 1fr 1fr; gap: 14px 0; padding: 14px 4px; }
+  .brief > div:nth-child(3) { border-left: 0; }
+  .brief > div { padding: 2px 10px; gap: 9px; } .bico { width: 34px; height: 34px; }
+  .commute, .two, .history { grid-template-columns: 1fr; }
+  .plan-form { grid-template-columns: 1fr 1fr; } .plan-form .field:first-child { grid-column: 1 / -1; } .go { grid-column: 1 / -1; height: 46px; }
+  .result { grid-template-columns: auto 1fr; } .verdict { grid-column: 1 / -1; }
+  .share-row { flex-direction: column; align-items: flex-start; }
+}
+
+/* dock: music and the switch to the TV view */
+.dock { position: fixed; right: 18px; bottom: 18px; z-index: 30; display: flex; gap: 10px; }
+.dock button, .dock a { width: 54px; height: 54px; border-radius: 50%; border: 1px solid rgba(255,255,255,.9); cursor: pointer; display: grid; place-items: center; text-decoration: none;
+  color: #fff; font: 800 .8rem/1 var(--font); background: radial-gradient(circle at 50% 28%, #A8ECFF 0, #2FB2F0 45%, #0B7DC6 100%);
+  box-shadow: 0 8px 20px rgba(8,90,160,.4), inset 0 2px 1px rgba(255,255,255,.9), inset 0 -6px 10px rgba(0,60,120,.35); }
+.dock button[aria-pressed="true"] { background: radial-gradient(circle at 50% 28%, #DFFFC4 0, #5CCB2E 45%, #23780F 100%); }
+.dock a { background: radial-gradient(circle at 50% 28%, #B9A8FF 0, #5B3FD0 50%, #2A1A80 100%); font-size: .72rem; letter-spacing: .02em; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+</head>
+<body>
+<!-- glossy weather orbs -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <radialGradient id="g-sun" cx="38%" cy="32%" r="70%"><stop offset="0" stop-color="#FFF9DC"/><stop offset=".35" stop-color="#FFE071"/><stop offset=".8" stop-color="#FFB523"/><stop offset="1" stop-color="#F08C12"/></radialGradient>
+    <linearGradient id="g-cloud" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".7" stop-color="#E4F2FF"/><stop offset="1" stop-color="#B9D9F5"/></linearGradient>
+    <linearGradient id="g-dark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#DCE9F7"/><stop offset="1" stop-color="#8FA9C6"/></linearGradient>
+    <linearGradient id="g-drop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9BE7FF"/><stop offset="1" stop-color="#1287D9"/></linearGradient>
+    <radialGradient id="g-moon" cx="38%" cy="34%" r="70%"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".7" stop-color="#D7E6FF"/><stop offset="1" stop-color="#9EB8E3"/></radialGradient>
+    <linearGradient id="g-shine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <symbol id="i-sun" viewBox="0 0 64 64"><circle cx="32" cy="32" r="22" fill="url(#g-sun)"/><ellipse cx="28" cy="21" rx="13" ry="7" fill="url(#g-shine)"/></symbol>
+    <symbol id="i-cloud" viewBox="0 0 64 64"><path d="M18 50h30a11 11 0 0 0 1-22 15 15 0 0 0-29-3A12 12 0 0 0 18 50z" fill="url(#g-cloud)" stroke="#fff" stroke-width="1"/><path d="M22 32a13 10 0 0 1 24-4" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".9"/></symbol>
+    <symbol id="i-partly" viewBox="0 0 64 64"><circle cx="38" cy="24" r="15" fill="url(#g-sun)"/><ellipse cx="35" cy="17" rx="8" ry="4.5" fill="url(#g-shine)"/><path d="M14 54h28a10 10 0 0 0 1-20 13 13 0 0 0-25-3 11 11 0 0 0-4 23z" fill="url(#g-cloud)" stroke="#fff"/><path d="M19 38a11 9 0 0 1 20-3" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".9"/></symbol>
+    <symbol id="i-rain" viewBox="0 0 64 64"><path d="M16 38h30a10 10 0 0 0 1-20 14 14 0 0 0-27-3 11 11 0 0 0-4 23z" fill="url(#g-dark)" stroke="#fff"/><path d="M20 22a12 9 0 0 1 22-3" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+      <path d="M22 44c0 0-4 6-4 9a4 4 0 0 0 8 0c0-3-4-9-4-9z" fill="url(#g-drop)"/><path d="M34 46c0 0-4 6-4 9a4 4 0 0 0 8 0c0-3-4-9-4-9z" fill="url(#g-drop)"/><path d="M46 44c0 0-4 6-4 9a4 4 0 0 0 8 0c0-3-4-9-4-9z" fill="url(#g-drop)"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 64 64"><circle cx="32" cy="32" r="20" fill="url(#g-moon)"/><circle cx="26" cy="27" r="3" fill="#B9CCEC"/><circle cx="38" cy="38" r="4" fill="#C3D4F0"/><ellipse cx="28" cy="21" rx="11" ry="6" fill="url(#g-shine)"/></symbol>
+    <symbol id="b-coat" viewBox="0 0 24 24"><path d="M8 3l4 3 4-3 4 3-2 5v10H6V11L4 6z" fill="#fff"/><path d="M12 6v15" stroke="#1E93D8" stroke-width="1.6"/></symbol>
+    <symbol id="b-umb" viewBox="0 0 24 24"><path d="M2 12a10 9 0 0 1 20 0z" fill="#fff"/><path d="M12 12v7a2 2 0 0 1-4 0" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="b-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#fff"/><path d="M12 7v5l3 2" fill="none" stroke="#2E9416" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="b-down" viewBox="0 0 24 24"><path d="M12 4v14M6 12l6 6 6-6" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+
+<div class="sky" aria-hidden="true">
+  <svg class="aurora" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="rb1" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".45" stop-color="#E6FBFF" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      <linearGradient id="rb2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#B8F4FF" stop-opacity="0"/><stop offset=".6" stop-color="#C8FFE6" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      <filter id="soft"><feGaussianBlur stdDeviation="6"/></filter>
+    </defs>
+    <path d="M-60 420 C 300 220 640 560 1000 330 S 1400 180 1520 230" fill="none" stroke="url(#rb1)" stroke-width="90" filter="url(#soft)"/>
+    <path d="M-60 445 C 300 250 640 590 1000 360 S 1400 210 1520 260" fill="none" stroke="url(#rb2)" stroke-width="16"/>
+    <path d="M-60 470 C 300 280 640 620 1000 392 S 1400 245 1520 292" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2"/>
+    <path d="M-60 560 C 360 420 700 680 1060 470 S 1420 380 1520 400" fill="none" stroke="url(#rb1)" stroke-width="6" opacity=".9"/>
+  </svg>
+  <div class="sun"></div>
+  <span class="flare" style="right:24vw;top:42vh;width:60px;height:60px"></span>
+  <span class="flare" style="right:31vw;top:52vh;width:26px;height:26px"></span>
+  <span class="flare hex" style="right:38vw;top:62vh;width:44px;height:44px"></span>
+  <span class="flare hex" style="right:44vw;top:71vh;width:18px;height:18px"></span>
+  <div class="moon"></div>
+  <div class="cloud" style="right:15vw;top:38vh;transform:scale(.85)"></div>
+  <div class="cloud" style="right:-40px;top:44vh;transform:scale(.55);opacity:.9"></div>
+  <div class="cloud night-only" style="right:-2vw;top:54vh;transform:scale(.8)"></div>
+  <span class="bubble" style="left:6vw;bottom:38vh;width:46px;height:46px"></span>
+  <span class="bubble" style="left:30vw;bottom:44vh;width:22px;height:22px;animation-delay:-3s"></span>
+  <span class="bubble" style="right:7vw;bottom:30vh;width:64px;height:64px;animation-delay:-5s"></span>
+  <span class="bubble" style="right:22vw;bottom:46vh;width:18px;height:18px;animation-delay:-2s"></span>
+  <span class="bubble" style="left:18vw;bottom:52vh;width:30px;height:30px;animation-delay:-6s"></span>
+  <span class="bubble" style="right:40vw;bottom:36vh;width:38px;height:38px;animation-delay:-1s"></span>
+  <span class="glint" style="left:22vw;bottom:24.5vh"></span>
+  <span class="glint" style="left:64vw;bottom:21vh;animation-delay:-1.2s"></span>
+  <span class="glint" style="right:6vw;bottom:27vh;animation-delay:-2.1s"></span>
+  <span class="bokeh" style="left:52vw;top:9vh;width:70px;height:70px"></span>
+  <span class="bokeh" style="left:60vw;top:30vh;width:34px;height:34px"></span>
+  <span class="bokeh" style="left:4vw;top:60vh;width:52px;height:52px"></span>
+  <span class="bokeh" style="left:40vw;top:52vh;width:22px;height:22px"></span>
+  <span class="bokeh" style="right:3vw;top:62vh;width:40px;height:40px"></span>
+  <div class="rain"></div>
+  <div class="flash"></div>
+  <svg class="hills" viewBox="0 0 1440 360" preserveAspectRatio="none">
+    <defs>
+      <linearGradient id="h1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9BE55A"/><stop offset="1" stop-color="#3C9E1E"/></linearGradient>
+      <linearGradient id="h2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7AD443"/><stop offset="1" stop-color="#2C8A17"/></linearGradient>
+      <linearGradient id="hn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1D6E7E"/><stop offset="1" stop-color="#06303F"/></linearGradient>
+    </defs>
+    <g class="day-hills">
+      <path d="M0 170 C 240 90 460 110 720 170 S 1200 220 1440 140 V360 H0Z" fill="url(#h1)"/>
+      <path d="M0 170 C 240 90 460 110 720 170 S 1200 220 1440 140" fill="none" stroke="#E9FFD0" stroke-width="5" opacity=".7"/>
+      <path d="M0 260 C 300 190 620 210 900 260 S 1300 300 1440 240 V360 H0Z" fill="url(#h2)"/>
+      <path d="M0 260 C 300 190 620 210 900 260 S 1300 300 1440 240" fill="none" stroke="#D9FFB8" stroke-width="4" opacity=".6"/>
+    </g>
+  </svg>
+  <svg class="leaves l" viewBox="0 0 220 220" aria-hidden="true">
+    <defs><linearGradient id="lfl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C8F57A"/><stop offset=".55" stop-color="#5DC22C"/><stop offset="1" stop-color="#2A8A16"/></linearGradient></defs>
+    <path d="M30 220 C 40 150 80 90 170 60 C 150 140 100 190 30 220Z" fill="url(#lfl)"/>
+    <path d="M30 220 C 70 160 110 110 168 62" fill="none" stroke="#E8FFC8" stroke-width="3" opacity=".8"/>
+    <path d="M55 90 C 120 70 150 60 175 62" fill="none" stroke="#fff" stroke-width="0"/>
+    <path d="M10 220 C 0 170 10 120 60 80 C 70 140 50 190 10 220Z" fill="url(#lfl)" opacity=".9"/>
+    <path d="M10 220 C 20 170 35 125 58 84" fill="none" stroke="#E8FFC8" stroke-width="2.5" opacity=".7"/>
+    <ellipse cx="120" cy="100" rx="34" ry="9" transform="rotate(-30 120 100)" fill="#fff" opacity=".45"/>
+  </svg>
+  <svg class="leaves r" viewBox="0 0 220 220" aria-hidden="true">
+    <defs><linearGradient id="lfr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C8F57A"/><stop offset=".55" stop-color="#5DC22C"/><stop offset="1" stop-color="#2A8A16"/></linearGradient></defs>
+    <path d="M30 220 C 40 150 80 90 170 60 C 150 140 100 190 30 220Z" fill="url(#lfr)"/>
+    <path d="M30 220 C 70 160 110 110 168 62" fill="none" stroke="#E8FFC8" stroke-width="3" opacity=".8"/>
+    <path d="M55 90 C 120 70 150 60 175 62" fill="none" stroke="#fff" stroke-width="0"/>
+    <path d="M10 220 C 0 170 10 120 60 80 C 70 140 50 190 10 220Z" fill="url(#lfr)" opacity=".9"/>
+    <path d="M10 220 C 20 170 35 125 58 84" fill="none" stroke="#E8FFC8" stroke-width="2.5" opacity=".7"/>
+    <ellipse cx="120" cy="100" rx="34" ry="9" transform="rotate(-30 120 100)" fill="#fff" opacity=".45"/>
+  </svg>
+</div>
+
+<div class="loading" aria-live="polite">
+  <div>
+    <div class="big-orb"><svg viewBox="0 0 64 64"><use href="#i-partly"/></svg></div>
+    <p>Looking at the sky over Queens</p>
+    <small>Getting the latest forecast</small>
+  </div>
+</div>
+
+<main class="app">
+  <div class="topbar">
+    <label class="search glass">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M16 16l5 5"/></svg>
+      <input type="search" placeholder="Search a city" aria-label="Search a city">
+    </label>
+    <button class="orb-btn" aria-label="Use my location">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
+    </button>
+    <div class="units glass" role="group" aria-label="Units"><button aria-pressed="true">°F</button><button aria-pressed="false">°C</button></div>
+  </div>
+
+  <nav class="cities" aria-label="Saved cities" id="cities"></nav>
+
+  <div class="alert" role="status">
+    <span class="ico">!</span>
+    <div><strong>Wind Advisory</strong><span>Tue 10 AM to 6 PM · Gusts up to 45 mph</span></div>
+    <span class="more">Details</span>
+  </div>
+
+  <section class="place">
+    <h1 id="city">queens</h1>
+    <p id="region">New York, United States</p>
+  </section>
+
+  <section class="now">
+    <div class="temp" id="temp">41°</div>
+    <svg class="orb" id="now-icon"><use href="#i-partly"/></svg>
+    <div class="cond"><strong id="cond">Partly cloudy</strong><span id="feels">Feels like 36°</span><span id="hl">High 45°, low 34°</span></div>
+  </section>
+
+  <div class="tabs glass" role="tablist">
+    <button role="tab" data-tab="today" aria-selected="true">Today</button>
+    <button role="tab" data-tab="hourly" aria-selected="false">Hourly</button>
+    <button role="tab" data-tab="plan" aria-selected="false">Plan</button>
+    <button role="tab" data-tab="alerts" aria-selected="false">Alerts</button>
+  </div>
+
+<div class="view on" data-view="today">
+  <section class="brief glass pane">
+    <div><span class="bico"><svg><use href="#b-coat"/></svg></span><p style="margin:0"><b id="br-wear">Warm coat and gloves</b><span id="br-wear2">Windy and cold after dark</span></p></div>
+    <div><span class="bico"><svg><use href="#b-umb"/></svg></span><p style="margin:0"><b id="br-umb">No umbrella today</b><span id="br-umb2">Rain arrives tomorrow morning</span></p></div>
+    <div><span class="bico green"><svg><use href="#b-clock"/></svg></span><p style="margin:0"><b id="br-best">Best time out: 1 to 3 PM</b><span id="br-best2">Sunny and the warmest part of the day</span></p></div>
+    <div><span class="bico warm"><svg><use href="#b-down"/></svg></span><p style="margin:0"><b id="br-vs">5° colder than yesterday</b><span id="br-vs2">Yesterday reached 50°</span></p></div>
+  </section>
+  <section class="pane glass wet">
+    <h2>Next 24 hours</h2>
+    <div class="scroll-hint" aria-hidden="true"><button><svg width="12" height="12" viewBox="0 0 12 12"><path d="M8 2L4 6l4 4" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button><svg width="12" height="12" viewBox="0 0 12 12"><path d="M4 2l4 4-4 4" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+    <div class="hours" id="hours"></div>
+  </section>
+
+  <section class="pane glass wet rainnow">
+    <h2>Rain, next 2 hours</h2>
+    <p class="head" id="rain-head">No rain expected</p>
+    <div class="bars" id="bars"></div>
+    <div class="barx"><span>Now</span><span>30 min</span><span>1 hr</span><span>1 hr 30</span><span>2 hr</span></div>
+  </section>
+
+
+  <section class="pane glass wet">
+    <h2>Your commute</h2>
+    <div class="commute">
+      <div class="legs" id="legs"></div>
+      <div>
+        <div class="lines" id="lines"></div>
+        <p class="sub">Live service from the MTA · <span class="edit">Choose your lines</span></p>
+      </div>
+    </div>
+  </section>
+
+  <div class="grid">
+    <section class="pane glass wet">
+      <h2>This week</h2>
+      <ul class="days" id="days"></ul>
+    </section>
+    <section class="pane glass wet">
+      <h2>Today</h2>
+      <div class="arc">
+        <svg viewBox="0 0 400 132" preserveAspectRatio="none" aria-hidden="true">
+          <line x1="0" y1="118" x2="400" y2="118" stroke="rgba(255,255,255,.7)" stroke-width="2"/>
+          <path d="M18 118 C 90 -26 310 -26 382 118" fill="none" stroke="rgba(11,62,102,.25)" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round"/>
+          <path id="arc-done" d="M18 118 C 90 -26 310 -26 382 118" fill="none" stroke="#FFC93C" stroke-width="5" stroke-linecap="round" pathLength="100" stroke-dasharray="58 100"/>
+        </svg>
+        <svg id="arc-sun" style="position:absolute;width:40px;height:40px;left:calc(54% - 20px);top:-2px" viewBox="0 0 64 64"><use href="#i-sun"/></svg>
+        <div class="times"><span>Sunrise<b>7:16 AM</b></span><span class="daylen" id="daylen">9 h 16 m of daylight</span><span>Sunset<b>4:32 PM</b></span></div>
+      </div>
+      <dl class="readings">
+        <div><dt>Wind</dt><dd id="wind">9 mph NE</dd></div>
+        <div><dt>Humidity</dt><dd id="hum">58%</dd></div>
+        <div><dt>Chance of rain</dt><dd id="pop">10%</dd></div>
+        <div><dt>Feels like</dt><dd id="fl">36°</dd></div>
+      </dl>
+    </section>
+  </div>
+
+  <div class="details">
+    <section class="tile glass pane">
+      <h3>UV index</h3>
+      <svg class="gauge" viewBox="0 0 200 84" aria-hidden="true">
+        <defs><linearGradient id="uvg" x1="0" x2="1"><stop offset="0" stop-color="#5BD13A"/><stop offset=".3" stop-color="#FFD33C"/><stop offset=".55" stop-color="#FF9A2E"/><stop offset=".78" stop-color="#F0453A"/><stop offset="1" stop-color="#9B4DCA"/></linearGradient></defs>
+        <path d="M14 78 A 86 86 0 0 1 186 78" fill="none" stroke="url(#uvg)" stroke-width="16" stroke-linecap="round"/>
+        <path d="M14 78 A 86 86 0 0 1 186 78" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="5" stroke-linecap="round" transform="translate(0 -4)"/>
+        <circle id="uv-dot" cx="27" cy="38" r="11" fill="#fff" stroke="rgba(0,60,120,.25)" stroke-width="2"/>
+        <text id="uv-num" x="100" y="76" text-anchor="middle" font-size="34" font-weight="800" fill="currentColor">2</text>
+      </svg>
+      <p id="uv-note">Low. No protection needed today.</p>
+    </section>
+    <section class="tile glass pane">
+      <h3>Air quality</h3>
+      <div class="aq"><span class="orbdot"></span><div class="big" id="aq">32 <small>Good</small></div></div>
+      <div class="scale" id="aq-scale" style="--at:11%"></div>
+      <p>Air is clean. A good day to be outside.</p>
+    </section>
+    <section class="tile glass pane">
+      <h3>Wind</h3>
+      <div class="big" id="w-big">9 <small>mph</small></div>
+      <svg class="compass" viewBox="0 0 54 54" aria-hidden="true"><circle cx="27" cy="27" r="25" fill="rgba(255,255,255,.5)" stroke="rgba(255,255,255,.9)" stroke-width="2"/><text x="27" y="12" text-anchor="middle" font-size="9" font-weight="800" fill="currentColor">N</text><path id="w-arrow" d="M27 12 L33 34 L27 30 L21 34 Z" fill="#1C8FD6" transform="rotate(225 27 27)"/></svg>
+      <p id="w-note">From the northeast. Gusts to 16 mph.</p>
+    </section>
+    <section class="tile glass pane">
+      <h3>Rainfall</h3>
+      <div class="big" id="rf-big">0 <small>in today</small></div>
+      <p id="rf-note">0.3 in expected over the next 24 hours.</p>
+    </section>
+    <section class="tile glass pane">
+      <h3>Visibility &amp; pressure</h3>
+      <div class="big" id="vis">10 <small>mi</small></div>
+      <p id="pres">Pressure 30.12 inHg, rising slowly.</p>
+    </section>
+    <section class="tile glass pane">
+      <h3>Dew point</h3>
+      <div class="big" id="dew">27°</div>
+      <p id="dew-note">Dry air. Feels crisp.</p>
+    </section>
+  </div>
+
+  <section class="pane glass radar">
+    <h2>Radar</h2>
+    <div class="map">
+      <svg viewBox="0 0 800 350" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs>
+          <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A9E2FA"/><stop offset="1" stop-color="#6CC3EE"/></linearGradient>
+          <linearGradient id="land" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E9F8D8"/><stop offset="1" stop-color="#CBEBAE"/></linearGradient>
+          <radialGradient id="rz1"><stop offset="0" stop-color="#FFD33C" stop-opacity=".85"/><stop offset=".35" stop-color="#7ED957" stop-opacity=".7"/><stop offset="1" stop-color="#39B8F5" stop-opacity="0"/></radialGradient>
+          <radialGradient id="rz2"><stop offset="0" stop-color="#7ED957" stop-opacity=".75"/><stop offset="1" stop-color="#39B8F5" stop-opacity="0"/></radialGradient>
+        </defs>
+        <rect width="800" height="350" fill="url(#sea)"/>
+        <path d="M0 0 H800 V120 C 700 140 640 150 560 170 C 500 185 470 200 430 196 C 400 192 380 175 360 182 C 330 192 300 230 250 240 C 190 252 120 250 60 280 C 30 295 10 320 0 330 Z" fill="url(#land)" stroke="#fff" stroke-width="2"/>
+        <path d="M380 205 C 460 200 560 185 660 165 C 720 152 770 150 800 150 V 178 C 760 182 700 192 640 205 C 560 222 470 232 395 228 Z" fill="url(#land)" stroke="#fff" stroke-width="2"/>
+        <g class="rz"><ellipse id="cell1" cx="250" cy="150" rx="170" ry="95" fill="url(#rz1)"/><ellipse cx="480" cy="110" rx="140" ry="70" fill="url(#rz2)"/><ellipse cx="120" cy="260" rx="110" ry="60" fill="url(#rz2)"/></g>
+        <g transform="translate(395 205)"><circle r="14" fill="rgba(28,143,214,.25)"/><circle r="8" fill="#1C8FD6" stroke="#fff" stroke-width="3"/></g>
+        <text x="412" y="196" font-size="15" font-weight="800" fill="#0B3E66">Queens</text>
+      </svg>
+    </div>
+    <div class="scrub"><button class="orb-btn" aria-label="Play radar"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M4 2l10 6-10 6z" fill="#fff"/></svg></button>
+      <div class="track"><i></i><b></b></div><span id="radar-t">Now, 12:00 PM</span></div>
+  </section>
+</div>
+
+<div class="view" data-view="hourly">
+  <section class="pane glass wet">
+    <h2>Hour by hour</h2>
+    <div class="daypick" id="daypick"></div>
+    <p class="summary" id="h-sum">Sunny this afternoon, clouding over tonight. Rain moves in around 8 AM.</p>
+    <div class="chart"><svg id="c-temp"></svg></div>
+    <div class="axis" id="axis"></div>
+  </section>
+  <div class="two">
+    <section class="pane glass wet"><h2>Chance of rain</h2><div class="chart small" style="margin-top:4px"><svg id="c-rain"></svg></div><div class="axis" id="axis2"></div></section>
+    <section class="pane glass wet"><h2>Wind</h2><div class="chart small" style="margin-top:4px"><svg id="c-wind"></svg></div><div class="axis" id="axis3"></div></section>
+  </div>
+</div>
+
+<div class="view" data-view="plan">
+  <section class="pane glass wet">
+    <h2>Plan an outing</h2>
+    <div class="plan-form">
+      <label class="field"><small>Where</small><b>Central Park, Manhattan</b></label>
+      <label class="field"><small>Day</small><b>Saturday</b></label>
+      <label class="field"><small>Time</small><b>3:00 PM</b></label>
+      <button class="go">Check</button>
+    </div>
+    <div class="result">
+      <svg><use href="#i-partly"/></svg>
+      <div><div class="rt">46°</div><p>Partly sunny · 10% chance of rain · wind 8 mph<br>Sunset at 4:33 PM, so bring a layer for after.</p></div>
+      <div class="verdict">Good day for it</div>
+    </div>
+  </section>
+  <section class="pane glass wet" style="margin-top:18px">
+    <h2>This day in Queens</h2>
+    <div class="history">
+      <div><small>Last year</small><b>44° / 31°</b><span>Cloudy, dry</span></div>
+      <div><small>Normal for Dec 21</small><b>42° / 30°</b><span>Today is a bit warmer</span></div>
+      <div><small>Records</small><b>63° / 8°</b><span>Warmest and coldest on file</span></div>
+    </div>
+  </section>
+</div>
+
+<div class="view" data-view="alerts">
+  <div class="two">
+    <section class="pane glass wet">
+      <h2>Notifications</h2>
+      <ul class="toggles">
+        <li><div><b>Rain starting soon</b><span>A heads-up 15 minutes before rain</span></div><i class="sw on"></i></li>
+        <li><div><b>Morning summary</b><span>The day's weather, outfit and commute</span></div><span class="chip">7:00 AM</span><i class="sw on"></i></li>
+        <li><div><b>Freezing or snow tonight</b><span>So you can plan the morning</span></div><i class="sw on"></i></li>
+        <li><div><b>Severe weather</b><span>Official warnings for your area</span></div><i class="sw on"></i></li>
+        <li><div><b>Transit delays</b><span>For the lines you ride</span></div><i class="sw"></i></li>
+      </ul>
+    </section>
+    <section class="pane glass wet">
+      <h2>Sound</h2>
+      <ul class="toggles">
+        <li><div><b>Music</b><span>Glass Sky here, Night Jazz on the TV view</span></div><i class="sw on"></i></li>
+        <li><div><b>Weather sounds</b><span>Soft rain, wind or birds to match outside</span></div><i class="sw"></i></li>
+        <li><div><b>Bubble pops</b><span>When you tap the bubbles</span></div><i class="sw on"></i></li>
+      </ul>
+      <h2 style="margin-top:16px">Health</h2>
+      <ul class="toggles">
+        <li><div><b>Pollen</b><span id="pollen">Tree and grass pollen: none right now</span></div><i class="sw on"></i></li>
+        <li><div><b>Sunscreen reminders</b><span>When the UV index reaches 6</span></div><i class="sw on"></i></li>
+      </ul>
+    </section>
+  </div>
+  <section class="pane glass wet" style="margin-top:18px">
+    <h2>Share and widget</h2>
+    <div class="share-row">
+      <div class="widget"><small>Queens</small><div class="wt" id="wg-t">41°</div><svg><use href="#i-partly"/></svg><p id="wg-p">Partly cloudy<br>H 45° · L 34°</p></div>
+      <div><p>Add the glass widget to your home screen once the app is installed, or send today's weather to someone as a picture.</p>
+        <button class="go" style="height:46px">Share today's weather</button></div>
+    </div>
+  </section>
+</div>
+</main>
+<nav class="dock" aria-label="Music and views">
+  <button id="music" aria-pressed="false" aria-label="Play music"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="3" fill="#fff"/><circle cx="17.5" cy="16" r="3" fill="#fff"/></svg></button>
+  <a href="broadcast.html" aria-label="Switch to the broadcast view">TV</a>
+</nav>
+<script src="music.js"></script>
+
+<script>
+const q = new URLSearchParams(location.search), scene = q.get('scene');
+const night = scene === 'night-rain';
+if (scene === 'loading') {
+  document.body.classList.add('is-loading');
+  const L = document.querySelector('.loading');
+  [[8,40,0],[18,22,-2],[30,56,-4],[46,30,-1],[60,46,-3],[72,20,-5],[84,38,-2.5],[92,26,-.5]].forEach(([x,sz,d]) => {
+    const b = document.createElement('span'); b.className = 'rise';
+    b.style.cssText = `left:${x}vw;width:${sz}px;height:${sz}px;animation-delay:${d}s`; L.appendChild(b); });
+}
+const $ = id => document.getElementById(id);
+if (night) {
+  document.body.classList.add('night');
+  $('temp').textContent = '38°'; $('cond').textContent = 'Light rain';
+  $('feels').textContent = 'Feels like 31°'; $('hl').textContent = 'High 44°, low 36°';
+  $('now-icon').innerHTML = '<use href="#i-rain"/>';
+  $('pop').textContent = '80%'; $('hum').textContent = '91%'; $('fl').textContent = '31°'; $('wind').textContent = '9 mph NE';
+  $('arc-done').setAttribute('stroke-dasharray', '100 100');
+  $('arc-sun').innerHTML = '<use href="#i-moon"/>'; $('arc-sun').style.left = 'calc(50% - 20px)'; $('arc-sun').style.top = '6px';
+  $('daylen').textContent = 'Sun set 3 h ago · rises 7:17 AM';
+  $('uv-num').textContent = '0'; $('uv-dot').setAttribute('cx', '18'); $('uv-dot').setAttribute('cy', '62');
+  $('uv-note').textContent = 'None at night.';
+  $('rf-big').innerHTML = '0.18 <small>in so far</small>'; $('rf-note').textContent = 'About 0.1 in more before midnight.';
+  $('vis').innerHTML = '4 <small>mi</small>'; $('pres').textContent = 'Pressure 29.86 inHg, falling.';
+  $('dew').textContent = '35°'; $('dew-note').textContent = 'Damp and raw outside.';
+  $('w-note').textContent = 'From the northeast. Gusts to 21 mph.';
+  $('radar-t').textContent = 'Now, 7:48 PM';
+  document.querySelector('.hills g').innerHTML = '<path d="M0 200 C 300 140 620 160 900 210 S 1300 240 1440 180 V360 H0Z" fill="url(#hn)"/><path d="M0 200 C 300 140 620 160 900 210 S 1300 240 1440 180" fill="none" stroke="#7FD6FF" stroke-width="3" opacity=".35"/>';
+}
+
+// 24 hours: [label, icon, temp, chance of rain]
+const dayHours = [['Now','i-partly',41,0],['1 PM','i-partly',43,0],['2 PM','i-sun',45,0],['3 PM','i-sun',44,0],['4 PM','i-partly',42,0],['5 PM','i-moon',40,0],
+  ['6 PM','i-moon',38,0],['7 PM','i-moon',37,0],['8 PM','i-cloud',36,5],['9 PM','i-cloud',36,5],['10 PM','i-cloud',35,10],['11 PM','i-cloud',35,10],
+  ['12 AM','i-cloud',35,10],['1 AM','i-cloud',34,15],['2 AM','i-cloud',34,15],['3 AM','i-cloud',34,20],['4 AM','i-cloud',34,25],['5 AM','i-cloud',34,30],
+  ['6 AM','i-cloud',34,35],['7 AM','i-cloud',35,40],['8 AM','i-rain',36,55],['9 AM','i-rain',37,65],['10 AM','i-rain',38,70],['11 AM','i-rain',40,70]];
+const nightHours = [['Now','i-rain',38,80],['9 PM','i-rain',38,80],['10 PM','i-rain',37,60],['11 PM','i-cloud',37,35],['12 AM','i-cloud',36,20],['1 AM','i-moon',36,10],
+  ['2 AM','i-moon',35,5],['3 AM','i-moon',35,5],['4 AM','i-cloud',34,10],['5 AM','i-cloud',34,10],['6 AM','i-cloud',34,15],['7 AM','i-cloud',35,20],
+  ['8 AM','i-cloud',36,30],['9 AM','i-cloud',37,40],['10 AM','i-rain',38,55],['11 AM','i-rain',40,65],['12 PM','i-rain',42,70],['1 PM','i-rain',43,70],
+  ['2 PM','i-rain',44,65],['3 PM','i-rain',44,55],['4 PM','i-cloud',43,40],['5 PM','i-cloud',41,30],['6 PM','i-cloud',40,20],['7 PM','i-cloud',39,15]];
+$('hours').innerHTML = (night ? nightHours : dayHours).map(([t,i,v,p],k) =>
+  `<div class="hour${k ? '' : ' now-h'}${t === '12 AM' ? ' daybreak' : ''}"><time>${t === '12 AM' ? 'Tue' : t}</time><div class="drop"><svg><use href="#${i}"/></svg></div><b>${v}°</b><span class="pp">${p >= 20 ? p + '%' : ''}</span></div>`).join('');
+
+// rain in the next 2 hours, in 15-minute steps (inches per hour)
+const rain = night ? [.12,.1,.09,.06,.04,.02,0,0] : [0,0,0,0,0,0,0,0];
+$('bars').innerHTML = rain.map(r => `<i class="${r ? '' : 'dry'}" style="height:${r ? Math.max(14, r / .14 * 100) : 4}%"></i>`).join('');
+$('rain-head').textContent = night ? 'Light rain, easing off around 9:20 PM' : 'Dry for the next 2 hours. Next rain: tomorrow around 8 AM.';
+if (!night) document.querySelector('.rainnow').classList.add('dry');
+
+// temperature → color, so a cold day reads cold and a warm one reads warm
+const stops = [[20,[91,140,255]],[32,[57,184,245]],[42,[79,209,197]],[52,[126,217,87]],[64,[255,201,60]],[78,[255,138,60]]];
+function tcol(t) {
+  if (t <= stops[0][0]) return `rgb(${stops[0][1]})`;
+  for (let k = 1; k < stops.length; k++) if (t <= stops[k][0]) {
+    const [a, ca] = stops[k-1], [b, cb] = stops[k], f = (t - a) / (b - a);
+    return `rgb(${ca.map((c, j) => Math.round(c + (cb[j] - c) * f))})`; }
+  return `rgb(${stops.at(-1)[1]})`;
+}
+const days = [['Today','i-partly',10,34,45],['Tue','i-rain',70,36,44],['Wed','i-rain',60,33,40],['Thu','i-cloud',20,29,38],['Fri','i-sun',0,27,41],['Sat','i-partly',10,31,46],['Sun','i-sun',0,35,50]];
+const lo = 25, hi = 52;
+$('days').innerHTML = days.map(([d,i,p,a,b]) =>
+  `<li><span class="d">${d}</span><svg><use href="#${i}"/></svg><span class="p">${p ? p + '%' : ''}</span><span class="lo">${a}°</span>
+   <span class="tube"><i style="left:${(a-lo)/(hi-lo)*100}%;right:${100-(b-lo)/(hi-lo)*100}%;--tg:linear-gradient(90deg, ${tcol(a)}, ${tcol(b)})"></i></span><span class="hi">${b}°</span></li>`).join('');
+
+// saved cities
+const cities = [['Queens', night ? 'i-rain' : 'i-partly', night ? 38 : 41, true], ['Miami','i-sun',79], ['Boston','i-cloud',35], ['Santo Domingo','i-partly',84]];
+$('cities').innerHTML = cities.map(([n,i,t,on]) => `<button class="city glass${on ? ' on' : ''}"><svg><use href="#${i}"/></svg>${n} <small>${t}°</small></button>`).join('')
+  + '<button class="city glass add" aria-label="Add a city">+</button>';
+
+// drag to scroll the hours
+const H = $('hours'); let down = false, sx = 0, sl = 0;
+H.addEventListener('pointerdown', e => { down = true; sx = e.clientX; sl = H.scrollLeft; });
+addEventListener('pointerup', () => down = false);
+H.addEventListener('pointermove', e => { if (down) H.scrollLeft = sl - (e.clientX - sx); });
+document.querySelectorAll('.scroll-hint button').forEach((b, k) => b.addEventListener('click', () => H.scrollBy({ left: (k ? 1 : -1) * 360, behavior: 'smooth' })));
+
+// tabs
+function showTab(t) {
+  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t));
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.dataset.view === t));
+}
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
+if (q.get('tab')) showTab(q.get('tab'));
+
+if (night) {
+  $('br-wear').textContent = 'Rain jacket and a warm layer'; $('br-wear2').textContent = 'Raw and wet until about 11 PM';
+  $('br-umb').textContent = 'Umbrella until 11 PM'; $('br-umb2').textContent = 'Light rain, easing after 9 PM';
+  $('br-best').textContent = 'Best time out: after 11 PM'; $('br-best2').textContent = 'Dry, but chilly at 36°';
+  $('br-vs').textContent = '3° colder than last night'; $('br-vs2').textContent = 'Last night was 41° at this hour';
+  $('h-sum').textContent = 'Rain eases around 11 PM, dry overnight. More rain from mid-morning tomorrow.';
+  $('wg-t').textContent = '38°'; $('wg-p').innerHTML = 'Light rain<br>H 44° · L 36°';
+  document.querySelector('.widget').style.background = 'linear-gradient(180deg, #0B2E66, #1F5FA6 70%, #3C86C4)';
+  document.querySelector('.widget use').setAttribute('href', '#i-rain');
+  $('daylen').innerHTML = 'Waning crescent moon';
+}
+
+// commute
+const legs = night
+  ? [['Left','8:00 AM','i-cloud','34°','Cloudy, dry'],['Back','6:00 PM','i-rain','39°','Light rain, bring the umbrella']]
+  : [['Leave','8:00 AM','i-rain','36°','Light rain starting'],['Back','6:00 PM','i-moon','38°','Dry, breezy']];
+$('legs').innerHTML = legs.map(([a,t,i,v,n]) => `<div class="leg"><div><small>${a}</small><strong>${t}</strong></div><svg><use href="#${i}"/></svg><div><strong>${n}</strong><div class="edit">Tomorrow</div></div><span class="t">${v}</span></div>`).join('');
+const lines = [['7','#B933AD','Good service',''],['E','#0039A6','Good service',''],['F','#FF6319','Delays','warn'],['M','#FF6319','Good service',''],['R','#FCCC0A','Good service','']];
+$('lines').innerHTML = lines.map(([n,c,st,w]) => `<div class="line"><span class="bullet" style="background:${c};${n === 'R' ? 'color:#222' : ''}">${n}</span><span>${n} train</span><span class="st ${w}">${st}</span></div>`).join('')
+  .replace(/<\/div><div class="line">/g, '</div><div class="line">');
+
+// hour-by-hour charts
+function drawCharts() {
+const n = HS.length, temps = HS.map(h => h[2]);
+const sized = (id, h) => { const el = $(id), w = el.getBoundingClientRect().width || 960; el.setAttribute('viewBox', `0 0 ${w} ${h}`); return w; };
+let W = sized('c-temp', 190), xs = k => 22 + k * (W - 44) / (n - 1);
+const tmin = Math.min(...temps) - 3, tmax = Math.max(...temps) + 3, ty = v => 170 - (v - tmin) / (tmax - tmin) * 135;
+let path = `M ${xs(0)} ${ty(temps[0])}`;
+for (let k = 1; k < n; k++) { const x0 = xs(k-1), x1 = xs(k), y0 = ty(temps[k-1]), y1 = ty(temps[k]); path += ` C ${(x0+x1)/2} ${y0} ${(x0+x1)/2} ${y1} ${x1} ${y1}`; }
+const tStops = temps.map((t,k) => `<stop offset="${k/(n-1)}" stop-color="${tcol(t)}"/>`).join('');
+$('c-temp').innerHTML = `<defs><linearGradient id="tl" x1="0" x2="1">${tStops}</linearGradient>
+  <linearGradient id="ta" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+  <path d="${path} L ${xs(n-1)} 190 L ${xs(0)} 190 Z" fill="url(#ta)"/>
+  <path d="${path}" fill="none" stroke="url(#tl)" stroke-width="6" stroke-linecap="round"/>
+  <path d="${path}" fill="none" stroke="#fff" stroke-width="1.6" stroke-opacity=".8" transform="translate(0 -2)"/>
+  ${temps.map((t,k) => k % (innerWidth < 760 ? 4 : 3) ? '' : `<circle cx="${xs(k)}" cy="${ty(t)}" r="7" fill="#fff" stroke="${tcol(t)}" stroke-width="3"/><text x="${xs(k)}" y="${ty(t) - 15}" text-anchor="middle" font-size="16" font-weight="800" fill="currentColor">${t}°</text>`).join('')}`;
+const narrow = innerWidth < 760, step = narrow ? 6 : 3;
+const ax = HS.filter((h,k) => k % step === 0).map(h => `<span>${h[0]}</span>`).join('');
+['axis','axis2','axis3'].forEach(i => $(i).innerHTML = ax);
+W = sized('c-rain', 120); xs = k => 14 + k * (W - 28) / (n - 1);
+const bw = Math.max(6, (W - 28) / n * .62);
+$('c-rain').innerHTML = `<defs><linearGradient id="rbar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8FE3FF"/><stop offset="1" stop-color="#1C8FD6"/></linearGradient></defs>` +
+  HS.map((h,k) => { const v = h[3], bh = Math.max(3, v / 100 * 96); return `<rect x="${xs(k) - bw/2}" y="${116 - bh}" width="${bw}" height="${bh}" rx="${bw/2.5}" fill="${v ? 'url(#rbar)' : 'rgba(255,255,255,.5)'}"/>`; }).join('') +
+  (() => { const m = HS.reduce((a,h,k) => h[3] > HS[a][3] ? k : a, 0); return `<text x="${xs(m)}" y="${116 - HS[m][3] / 100 * 96 - 8}" text-anchor="middle" font-size="14" font-weight="800" fill="currentColor">${HS[m][3]}%</text>`; })();
+W = sized('c-wind', 120); xs = k => 14 + k * (W - 28) / (n - 1);
+const wind = HS.map((h,k) => 7 + Math.round(5 * Math.sin(k / 4) + (k > 16 ? 8 : 0)));
+let wp = `M ${xs(0)} ${112 - wind[0] * 4}`; for (let k = 1; k < n; k++) { const x0 = xs(k-1), x1 = xs(k); wp += ` C ${(x0+x1)/2} ${112 - wind[k-1]*4} ${(x0+x1)/2} ${112 - wind[k]*4} ${x1} ${112 - wind[k]*4}`; }
+$('c-wind').innerHTML = `<path d="${wp}" fill="none" stroke="#5CC22E" stroke-width="5" stroke-linecap="round"/>` +
+  wind.map((w,k) => k % step ? '' : `<circle cx="${xs(k)}" cy="${112 - w*4}" r="5" fill="#fff" stroke="#5CC22E" stroke-width="3"/><text x="${xs(k)}" y="${100 - w * 4}" text-anchor="middle" font-size="14" font-weight="800" fill="currentColor">${w}</text>`).join('') +
+  `<text x="${W - 4}" y="12" text-anchor="end" font-size="13" font-weight="700" fill="currentColor" opacity=".6">mph</text>`;
+}
+const HS = night ? nightHours : dayHours;
+const dp = ['Today','Tue','Wed','Thu','Fri','Sat','Sun'];
+$('daypick').innerHTML = dp.map((d,k) => `<button class="${k ? '' : 'on'}">${d}</button>`).join('');
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => b.dataset.tab === 'hourly' && requestAnimationFrame(drawCharts)));
+if (q.get('tab') === 'hourly') requestAnimationFrame(drawCharts);
+addEventListener('resize', () => document.querySelector('[data-view=hourly]').classList.contains('on') && drawCharts());
+
+$('music').addEventListener('click', e => { const on = !AeroMusic.playing; on ? AeroMusic.play('aero') : AeroMusic.stop(); e.currentTarget.setAttribute('aria-pressed', on); });
+document.querySelectorAll('.wet').forEach(w => w.insertAdjacentHTML('beforeend', '<i class="trickle" aria-hidden="true"></i>'));
+</script>
+</body>
+</html>
