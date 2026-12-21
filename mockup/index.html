@@ -554,6 +554,258 @@ body.night .chip { background: rgba(255,255,255,.12); border-color: rgba(255,255
   box-shadow: 0 8px 20px rgba(8,90,160,.4), inset 0 2px 1px rgba(255,255,255,.9), inset 0 -6px 10px rgba(0,60,120,.35); }
 .dock button[aria-pressed="true"] { background: radial-gradient(circle at 50% 28%, #DFFFC4 0, #5CCB2E 45%, #23780F 100%); }
 .dock a { background: radial-gradient(circle at 50% 28%, #B9A8FF 0, #5B3FD0 50%, #2A1A80 100%); font-size: .72rem; letter-spacing: .02em; }
+
+/* ══ Windows 7 buttons ═════════════════════════════════════════════
+   The classic Win7 push button: silver glass split at the middle, a
+   light-blue glow on hover, deeper blue when pressed or selected, and
+   the default button slowly pulsing blue. */
+:root {
+  --w7-face: linear-gradient(180deg, #F2F2F2 0%, #EBEBEB 49%, #DDDDDD 50%, #CFCFCF 100%);
+  --w7-hover: linear-gradient(180deg, #EAF6FD 0%, #D9F0FC 49%, #BEE6FD 50%, #A7D9F5 100%);
+  --w7-down: linear-gradient(180deg, #E5F4FC 0%, #C4E5F6 49%, #98D1EF 50%, #68B3DB 100%);
+}
+.w7, .units button, .tabs button, .go, .daypick button, .city {
+  font-family: var(--font); color: #1E1E1E !important; text-shadow: none;
+  border: 1px solid #707070 !important; border-radius: 4px !important; background: var(--w7-face) !important;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.75), 0 1px 2px rgba(0,40,90,.18) !important;
+  transition: background .25s, border-color .25s, box-shadow .25s; cursor: pointer; }
+.w7:hover, .units button:hover, .tabs button:hover, .go:hover, .daypick button:hover, .city:hover {
+  background: var(--w7-hover) !important; border-color: #3C7FB1 !important;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.8), 0 0 6px rgba(60,160,230,.45) !important; }
+.w7:active, .units button:active, .tabs button:active, .go:active, .daypick button:active, .city:active,
+.units button[aria-pressed="true"], .tabs button[aria-selected="true"], .daypick button.on, .city.on {
+  background: var(--w7-down) !important; border-color: #2C628B !important;
+  box-shadow: inset 0 1px 3px rgba(0,40,90,.45), inset 0 0 0 1px rgba(255,255,255,.35) !important; }
+.city::before { display: none; }
+.city small, .city.on small { color: #4A4A4A; }
+/* segmented groups: buttons joined into one strip, like Win7 toolbars */
+.units, .tabs { background: none !important; border: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; padding: 0 !important; gap: 0 !important; }
+.units::before, .tabs::before { display: none !important; }
+.units button, .tabs button { border-radius: 0 !important; margin-left: -1px; }
+.units button:first-child, .tabs button:first-child { border-radius: 4px 0 0 4px !important; margin-left: 0; }
+.units button:last-child, .tabs button:last-child { border-radius: 0 4px 4px 0 !important; }
+.units button { padding: 0 16px; height: 100%; font-weight: 800; }
+.tabs button { padding: 9px 22px; font-weight: 700; }
+/* scroll arrows: the chevrons go dark on silver */
+
+/* the default button: pulses blue the way Win7's did */
+.go { color: #1E1E1E !important; animation: w7pulse 2.6s ease-in-out infinite; }
+.go:hover { animation: none; }
+@keyframes w7pulse { 50% { background: var(--w7-hover); border-color: #3C7FB1; box-shadow: inset 0 0 0 1px rgba(255,255,255,.8), 0 0 7px rgba(60,160,230,.5); } }
+/* round buttons become Win7 start-orb style: dark glass with a blue glow */
+.orb-btn, .dock button, .dock a, .scroll-hint button { border: 1px solid rgba(0,20,50,.7) !important;
+  background: radial-gradient(circle at 50% 115%, #6FD3FF 0, #1A8BD8 30%, #0B3E7A 62%, #071C3C 100%) !important;
+  box-shadow: 0 4px 12px rgba(0,30,70,.45), inset 0 0 0 1px rgba(120,200,255,.45), inset 0 -4px 8px rgba(80,190,255,.5) !important; position: relative; overflow: hidden; }
+.orb-btn::before, .dock button::before, .dock a::before, .scroll-hint button::before { content: ''; position: absolute; left: 8%; right: 8%; top: 3%; height: 46%; border-radius: 50% 50% 45% 45% / 60% 60% 40% 40%;
+  background: linear-gradient(rgba(255,255,255,.75), rgba(255,255,255,.08)); pointer-events: none; }
+.orb-btn:hover, .dock button:hover, .dock a:hover, .scroll-hint button:hover { background: radial-gradient(circle at 50% 115%, #B8EEFF 0, #3CB4F5 32%, #1060A8 64%, #0A2A55 100%) !important;
+  box-shadow: 0 0 16px rgba(90,200,255,.75), inset 0 0 0 1px rgba(160,225,255,.6) !important; }
+.dock button[aria-pressed="true"] { background: radial-gradient(circle at 50% 115%, #C9FF9E 0, #4FC22A 32%, #1F6E10 64%, #0B3006 100%) !important; }
+.dock a { background: radial-gradient(circle at 50% 115%, #D7B8FF 0, #7A4FE0 32%, #3B1E92 64%, #170A44 100%) !important; }
+/* fix: the shine on glass pills stays inside their rounded edge */
+.search { overflow: hidden; }
+.units { border-radius: 4px !important; overflow: visible; }
+.scroll-hint { margin-top: -40px; gap: 8px; }
+.scroll-hint button { width: 38px; height: 38px; }
+.scroll-hint button svg { position: relative; z-index: 1; width: 14px; height: 14px; filter: drop-shadow(0 1px 1px rgba(0,0,0,.5)); }
+.scroll-hint button:active { transform: scale(.94); }
+
+/* ══ hour orb ideas (?hours=a|b|c) ═════════════════════════════════ */
+.hour { position: relative; }
+/* A — start orbs: dark glass, a glow rising from below in the weather's color */
+.hv-a .drop, .hv-c .drop { width: 72px; height: 72px; overflow: hidden; border: 1px solid rgba(0,20,50,.7);
+  background: radial-gradient(circle at 50% 118%, var(--g1) 0, var(--g2) 32%, #0B3E7A 64%, #071C3C 100%);
+  box-shadow: 0 6px 14px rgba(0,30,70,.4), inset 0 0 0 1px rgba(160,220,255,.45), inset 0 -5px 10px var(--g3); }
+.hv-a .drop::before, .hv-c .drop::before { content: ''; position: absolute; left: 9%; right: 9%; top: 3%; height: 46%; border-radius: 50% 50% 45% 45% / 60% 60% 40% 40%;
+  background: linear-gradient(rgba(255,255,255,.8), rgba(255,255,255,.06)); z-index: 2; pointer-events: none; }
+.hv-a .drop svg, .hv-c .drop svg { position: relative; z-index: 1; width: 42px; height: 42px; filter: drop-shadow(0 2px 3px rgba(0,0,0,.45)); }
+.hv-a .hour[data-c="sun"], .hv-c .hour[data-c="sun"]       { --g1: #FFF2A8; --g2: #F7A21E; --g3: rgba(255,190,60,.6); }
+.hv-a .hour[data-c="partly"], .hv-c .hour[data-c="partly"] { --g1: #FFE9A0; --g2: #3CB4F5; --g3: rgba(120,210,255,.55); }
+.hv-a .hour[data-c="cloud"], .hv-c .hour[data-c="cloud"]   { --g1: #E9F2FA; --g2: #7E9DBA; --g3: rgba(200,220,240,.5); }
+.hv-a .hour[data-c="rain"], .hv-c .hour[data-c="rain"]     { --g1: #9FE6FF; --g2: #1A8BD8; --g3: rgba(80,190,255,.6); }
+.hv-a .hour[data-c="moon"], .hv-c .hour[data-c="moon"]     { --g1: #D9CCFF; --g2: #5B3FD0; --g3: rgba(160,130,255,.55); }
+.hv-a .hour.now-h .drop, .hv-c .hour.now-h .drop { --g1: #DFFFC4; --g2: #4FC22A; --g3: rgba(120,230,80,.6);
+  box-shadow: 0 0 0 3px rgba(255,255,255,.9), 0 0 18px rgba(110,220,70,.7), inset 0 -5px 10px var(--g3); }
+/* B — clear glass orbs filled from below with the temperature's color */
+.hv-b .drop { width: 72px; height: 72px; overflow: hidden; border: 1px solid rgba(255,255,255,.95);
+  background: radial-gradient(circle at 50% 120%, var(--tc) 0, color-mix(in srgb, var(--tc) 55%, transparent) 40%, rgba(255,255,255,.25) 72%, rgba(255,255,255,.55) 100%);
+  box-shadow: 0 6px 14px rgba(10,80,150,.18), inset 0 -6px 12px color-mix(in srgb, var(--tc) 60%, transparent); }
+.hv-b .drop::before { content: ''; position: absolute; left: 10%; right: 10%; top: 4%; height: 44%; border-radius: 50% 50% 45% 45% / 60% 60% 40% 40%;
+  background: linear-gradient(rgba(255,255,255,.9), rgba(255,255,255,.1)); z-index: 2; }
+.hv-b .drop svg { position: relative; z-index: 1; width: 42px; height: 42px; }
+.hv-b .hour.now-h .drop { box-shadow: 0 0 0 3px #fff, 0 0 18px rgba(255,255,255,.9), inset 0 -6px 12px color-mix(in srgb, var(--tc) 60%, transparent); }
+.hv-b .hour b { color: color-mix(in srgb, var(--tc) 55%, #0B3E66); }
+/* C — start orbs threaded on a glass rail, temperatures in glass capsules */
+.hv-c .hours { padding-top: 6px; }
+.hv-c .hour::after { content: ''; position: absolute; left: -6px; right: -6px; top: 70px; height: 10px; z-index: -1;
+  background: linear-gradient(180deg, rgba(255,255,255,.95), rgba(170,220,250,.6) 50%, rgba(120,190,240,.6)); box-shadow: inset 0 -1px 2px rgba(0,60,120,.25); }
+.hv-c .hour b { display: inline-block; margin-top: 9px; padding: 2px 10px; border-radius: 99px; font-size: 1rem;
+  background: linear-gradient(180deg, #fff, #E3F3FD 50%, #CBE8FA 51%, #E6F5FF); border: 1px solid rgba(60,127,177,.45); box-shadow: inset 0 1px 0 #fff; }
+.hv-c .hour.now-h b { color: #fff; background: linear-gradient(180deg, #8EE06A, #4FC22A 50%, #2E9416 51%, #47B024); border-color: #23780F; }
+
+/* ══ orb style everywhere ══════════════════════════════════════════
+   One dark-glass orb (like the music and TV buttons) reused across the
+   app; its glow color says what it is. */
+.gorb, .bico, .alert .ico, .aq .orbdot { position: relative; overflow: hidden; border: 1px solid rgba(0,20,50,.7);
+  background: radial-gradient(circle at 50% 118%, var(--g1, #9FE6FF) 0, var(--g2, #1A8BD8) 32%, #0B3E7A 64%, #071C3C 100%) !important;
+  box-shadow: 0 3px 8px rgba(0,30,70,.35), inset 0 0 0 1px rgba(160,220,255,.4), inset 0 -3px 7px var(--g3, rgba(80,190,255,.55)) !important; }
+.gorb::before, .bico::before, .alert .ico::after, .aq .orbdot::before { content: ''; position: absolute; left: 9%; right: 9%; top: 3%; height: 46%; z-index: 2; pointer-events: none;
+  border-radius: 50% 50% 45% 45% / 60% 60% 40% 40%; background: linear-gradient(rgba(255,255,255,.8), rgba(255,255,255,.06)); }
+.gorb svg, .bico svg { position: relative; z-index: 1; }
+[data-c="sun"]    { --g1: #FFF2A8; --g2: #F7A21E; --g3: rgba(255,190,60,.6); }
+[data-c="partly"] { --g1: #FFE9A0; --g2: #3CB4F5; --g3: rgba(120,210,255,.55); }
+[data-c="cloud"]  { --g1: #E9F2FA; --g2: #7E9DBA; --g3: rgba(200,220,240,.5); }
+[data-c="rain"]   { --g1: #9FE6FF; --g2: #1A8BD8; --g3: rgba(80,190,255,.6); }
+[data-c="moon"]   { --g1: #D9CCFF; --g2: #5B3FD0; --g3: rgba(160,130,255,.55); }
+[data-c="green"]  { --g1: #DFFFC4; --g2: #4FC22A; --g3: rgba(120,230,80,.6); }
+[data-c="amber"]  { --g1: #FFE3A6; --g2: #F07A12; --g3: rgba(255,160,60,.6); }
+/* quick answers, the alert and air quality use the same orbs */
+.bico { --g1: #9FE6FF; --g2: #1A8BD8; }
+.bico.green { --g1: #DFFFC4; --g2: #4FC22A; --g3: rgba(120,230,80,.6); }
+.bico.warm { --g1: #FFE3A6; --g2: #F07A12; --g3: rgba(255,160,60,.6); }
+.bico svg { filter: drop-shadow(0 1px 2px rgba(0,0,0,.55)) !important; }
+.alert .ico { --g1: #FFE3A6; --g2: #F07A12; --g3: rgba(255,160,60,.6); text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+.aq .orbdot { --g1: #DFFFC4; --g2: #4FC22A; --g3: rgba(120,230,80,.6); }
+/* pane titles: a small orb */
+.pane h2::before { border: 1px solid rgba(0,20,50,.6); background: radial-gradient(circle at 50% 120%, #9FE6FF 0, #1A8BD8 35%, #0B3E7A 70%, #071C3C) ;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 1px 3px rgba(0,40,90,.4); }
+
+/* week: small weather orbs, and Windows 7 progress-bar tubes with the moving shine */
+.days li { grid-template-columns: 3.6rem 40px 2.6rem 2.4rem 1fr 2.4rem; }
+.days .gorb { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; }
+.days .gorb svg { width: 26px; height: 26px; filter: drop-shadow(0 1px 2px rgba(0,0,0,.5)); }
+.tube { height: 14px; border-radius: 4px; border: 1px solid #A9B8C6; overflow: hidden;
+  background: linear-gradient(180deg, #F3F3F3 0%, #E6E6E6 50%, #D6D6D6 51%, #EAEAEA 100%) !important; box-shadow: inset 0 1px 2px rgba(0,0,0,.12); }
+body.night .tube { border-color: rgba(255,255,255,.25); background: linear-gradient(180deg, rgba(255,255,255,.2), rgba(255,255,255,.08) 50%, rgba(255,255,255,.04) 51%, rgba(255,255,255,.12)) !important; }
+.tube i { border-radius: 3px; overflow: hidden;
+  background: linear-gradient(180deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,.18) 50%, rgba(0,0,0,.08) 51%, rgba(255,255,255,.12) 100%), var(--tg) !important;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.12) !important; }
+.tube i::after { display: none; }
+.tube i::before { content: ''; position: absolute; top: 0; bottom: 0; width: 40%; left: -45%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.75), transparent); animation: w7bar 3.2s ease-in-out infinite; }
+.days li:nth-child(2n) .tube i::before { animation-delay: -1.1s; } .days li:nth-child(3n) .tube i::before { animation-delay: -2.2s; }
+@keyframes w7bar { 0% { left: -45%; } 60%, 100% { left: 110%; } }
+/* rain bars get the same glossy split and shine */
+.bars i { overflow: hidden; border: 1px solid rgba(10,90,160,.5); border-radius: 5px 5px 3px 3px;
+  background: linear-gradient(180deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,.15) 50%, rgba(0,0,0,.06) 51%, transparent), linear-gradient(180deg, #5FD0FF, #1A8BD8) !important; }
+.bars i::after { display: none; }
+.bars i:not(.dry)::before { content: ''; position: absolute; left: 0; right: 0; height: 40%; top: -45%; background: linear-gradient(transparent, rgba(255,255,255,.7), transparent); animation: w7rise 2.8s ease-in-out infinite; }
+@keyframes w7rise { 0% { top: 110%; } 60%, 100% { top: -45%; } }
+
+/* today: the sun on its path glows like an orb, readings sit in glass capsules */
+#arc-sun { filter: drop-shadow(0 0 10px rgba(255,200,60,.9)); animation: sunpulse 4s ease-in-out infinite; }
+body.night #arc-sun { filter: drop-shadow(0 0 10px rgba(190,210,255,.9)); }
+@keyframes sunpulse { 50% { filter: drop-shadow(0 0 18px rgba(255,210,80,1)); } }
+.readings { gap: 10px; border-top: 0; padding-top: 4px; }
+.readings > div { padding: 8px 12px; border-radius: 8px; border: 1px solid rgba(60,127,177,.35);
+  background: linear-gradient(180deg, rgba(255,255,255,.85) 0%, rgba(235,246,253,.7) 50%, rgba(214,236,250,.6) 51%, rgba(232,245,253,.7) 100%); box-shadow: inset 0 1px 0 #fff; }
+body.night .readings > div { border-color: rgba(255,255,255,.2); background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.06) 50%, rgba(255,255,255,.02) 51%, rgba(255,255,255,.08)); box-shadow: none; }
+
+/* commute: weather orbs on each leg, glossy subway bullets */
+.leg .gorb { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; }
+.leg .gorb svg { width: 28px; height: 28px; filter: drop-shadow(0 1px 2px rgba(0,0,0,.5)); }
+.leg { grid-template-columns: 4.6rem 40px 1fr auto; }
+.bullet { position: relative; overflow: hidden; border: 1px solid rgba(0,0,0,.35); }
+.bullet::before { content: ''; position: absolute; left: 10%; right: 10%; top: 2%; height: 48%; border-radius: 50% 50% 45% 45% / 60% 60% 40% 40%; background: linear-gradient(rgba(255,255,255,.7), rgba(255,255,255,.05)); }
+.line .st { border: 1px solid rgba(46,125,22,.35); background: linear-gradient(180deg, #F2FFE9, #DDF7CC 50%, #C8EFB0 51%, #E2F8D3) !important; }
+.line .st.warn { border-color: rgba(154,90,0,.35); background: linear-gradient(180deg, #FFF8E5, #FFEBB8 50%, #FFDB85 51%, #FFEDC2) !important; }
+body.night .line .st { background: rgba(120,230,80,.18) !important; } body.night .line .st.warn { background: rgba(255,190,60,.2) !important; }
+
+/* details: the compass becomes an orb with a glowing needle */
+.compass circle:first-of-type { fill: url(#cmp); stroke: rgba(0,20,50,.7); }
+.compass text { fill: #fff; }
+#w-arrow { fill: #7FE0FF; filter: drop-shadow(0 0 3px rgba(120,220,255,.9)); }
+
+/* tile orbs in the top-right corner, like the compass */
+.tile .torb { position: absolute; right: 16px; top: 14px; width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; }
+.tile .torb svg { width: 30px; height: 30px; filter: drop-shadow(0 1px 2px rgba(0,0,0,.55)); }
+.compass { width: 54px; height: 54px; }
+
+/* ══ remaining sections in the orb / Windows 7 style ═══════════════ */
+/* condition: a dark Aero glass gadget with a gloss on top */
+.cond { position: relative; overflow: hidden; border-radius: 10px; border: 1px solid rgba(255,255,255,.55);
+  background: linear-gradient(180deg, rgba(40,110,180,.45), rgba(10,50,110,.5)); box-shadow: 0 6px 18px rgba(0,30,70,.3), inset 0 0 0 1px rgba(160,220,255,.25); }
+.cond::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 48%; background: linear-gradient(rgba(255,255,255,.32), rgba(255,255,255,.04)); pointer-events: none; }
+.cond > * { position: relative; }
+body.night .cond { background: linear-gradient(180deg, rgba(30,60,120,.5), rgba(5,20,60,.6)); }
+/* saved-city icons in small orbs */
+.city .gorb { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; flex: none; }
+.city .gorb svg { width: 19px; height: 19px; filter: drop-shadow(0 1px 1px rgba(0,0,0,.5)); }
+.city { padding-left: 6px; }
+/* radar timeline: a Windows 7 progress groove with an orb handle */
+.scrub .track { height: 12px; border-radius: 4px; border: 1px solid #A9B8C6; overflow: hidden;
+  background: linear-gradient(180deg, #F3F3F3 0%, #E6E6E6 50%, #D6D6D6 51%, #EAEAEA 100%) !important; }
+.scrub .track { overflow: visible; }
+.scrub .track i { border-radius: 3px; overflow: hidden;
+  background: linear-gradient(180deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,.15) 50%, rgba(0,0,0,.08) 51%, rgba(255,255,255,.1)), linear-gradient(90deg, #39B8F5, #7ED957) !important; }
+.scrub .track i::before { content: ''; position: absolute; top: 0; bottom: 0; width: 30%; left: -35%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.75), transparent); animation: w7bar 3.2s ease-in-out infinite; }
+.scrub .track b { width: 26px; height: 26px; margin: -13px 0 0 -13px; border: 1px solid rgba(0,20,50,.7); overflow: hidden;
+  background: radial-gradient(circle at 50% 118%, #9FE6FF 0, #1A8BD8 32%, #0B3E7A 64%, #071C3C 100%); box-shadow: 0 3px 8px rgba(0,30,70,.4), inset 0 -3px 6px rgba(80,190,255,.55); }
+.scrub .track b::before { content: ''; position: absolute; left: 10%; right: 10%; top: 4%; height: 46%; border-radius: 50%; background: linear-gradient(rgba(255,255,255,.8), rgba(255,255,255,.05)); }
+.scrub span { padding: 4px 12px; border-radius: 4px; border: 1px solid rgba(60,127,177,.45); background: linear-gradient(180deg, #fff, #EAF6FD 50%, #D6EEFB 51%, #EAF6FD); color: #0B3E66; }
+body.night .scrub .track { border-color: rgba(255,255,255,.25); background: linear-gradient(180deg, rgba(255,255,255,.2), rgba(255,255,255,.08) 50%, rgba(255,255,255,.04) 51%, rgba(255,255,255,.12)) !important; }
+/* plan: Windows 7 text boxes, a result orb, a glossy green verdict */
+.field { border-radius: 3px; border: 1px solid #ABADB3; border-top-color: #8E9196; background: linear-gradient(180deg, #FFFFFF, #F7FBFF) !important;
+  box-shadow: inset 0 1px 2px rgba(0,0,0,.08); transition: border-color .2s, box-shadow .2s; }
+.field:hover { border-color: #7EB4EA; box-shadow: inset 0 1px 2px rgba(0,0,0,.08), 0 0 4px rgba(126,180,234,.6); }
+body.night .field { background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.06)) !important; border-color: rgba(255,255,255,.3); }
+.result > .gorb { width: 92px; height: 92px; border-radius: 50%; display: grid; place-items: center; }
+.result > .gorb svg { width: 62px; height: 62px; filter: drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
+.verdict { position: relative; overflow: hidden; border-radius: 999px; border: 1px solid rgba(0,30,0,.6); text-shadow: 0 1px 2px rgba(0,0,0,.5);
+  background: radial-gradient(ellipse at 50% 140%, #DFFFC4 0, #4FC22A 40%, #1F6E10 80%, #0B3006 100%) !important; box-shadow: 0 4px 12px rgba(20,90,10,.35), inset 0 -4px 8px rgba(120,230,80,.55) !important; }
+.verdict::before { content: ''; position: absolute; left: 4%; right: 4%; top: 2%; height: 48%; border-radius: 999px; background: linear-gradient(rgba(255,255,255,.65), rgba(255,255,255,.05)); }
+.history div { border-radius: 8px; border: 1px solid rgba(60,127,177,.35);
+  background: linear-gradient(180deg, rgba(255,255,255,.85) 0%, rgba(235,246,253,.7) 50%, rgba(214,236,250,.6) 51%, rgba(232,245,253,.7) 100%) !important; box-shadow: inset 0 1px 0 #fff; }
+body.night .history div { background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.06) 50%, rgba(255,255,255,.02) 51%, rgba(255,255,255,.08)) !important; border-color: rgba(255,255,255,.2); }
+/* alerts: glossy switches with an orb knob, a Windows 7 time button */
+.sw { width: 56px; height: 28px; border-radius: 99px; border: 1px solid #A9B8C6; overflow: visible;
+  background: linear-gradient(180deg, #E2E2E2 0%, #D6D6D6 50%, #C8C8C8 51%, #DCDCDC 100%); box-shadow: inset 0 1px 3px rgba(0,0,0,.25); }
+.sw.on { border-color: #23780F; background: linear-gradient(180deg, #A6EA82 0%, #5CCB2E 50%, #3FA91B 51%, #6ACF3E 100%); box-shadow: inset 0 1px 3px rgba(0,60,0,.35); }
+.sw::after { top: 1px; left: 1px; width: 24px; height: 24px; border: 1px solid rgba(0,20,50,.7);
+  background: radial-gradient(circle at 50% 30%, rgba(255,255,255,.85) 0 18%, transparent 46%), radial-gradient(circle at 50% 118%, #9FE6FF 0, #1A8BD8 32%, #0B3E7A 64%, #071C3C 100%);
+  box-shadow: 0 2px 5px rgba(0,30,70,.45); }
+.sw.on::after { left: 29px; }
+.chip { border-radius: 3px; border: 1px solid #707070; color: #1E1E1E; background: var(--w7-face) !important; box-shadow: inset 0 0 0 1px rgba(255,255,255,.75); }
+/* the widget: a Windows 7 desktop-gadget frame, icon in an orb */
+.widget { border-radius: 16px; border: 1px solid rgba(255,255,255,.7); box-shadow: 0 12px 30px rgba(9,70,125,.35), inset 0 0 0 1px rgba(255,255,255,.35), inset 0 -20px 40px rgba(10,60,140,.25); }
+.widget::before { border-radius: 16px 16px 50% 50% / 16px 16px 20px 20px; }
+.widget .gorb { position: absolute; right: 14px; top: 34px; width: 78px; height: 78px; border-radius: 50%; display: grid; place-items: center; }
+.widget .gorb svg { position: relative; inset: auto; width: 52px; height: 52px; filter: drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
+/* loading: the big bubble becomes a glowing orb */
+.loading .big-orb { overflow: hidden; border: 1px solid rgba(0,20,50,.7);
+  background: radial-gradient(circle at 50% 118%, #FFE9A0 0, #3CB4F5 32%, #0B3E7A 64%, #071C3C 100%);
+  box-shadow: 0 0 40px rgba(120,210,255,.7), inset 0 0 0 1px rgba(160,220,255,.45), inset 0 -10px 20px rgba(120,210,255,.6); }
+.loading .big-orb::before { content: ''; position: absolute; left: 9%; right: 9%; top: 3%; height: 46%; border-radius: 50% 50% 45% 45% / 60% 60% 40% 40%; z-index: 2;
+  background: linear-gradient(rgba(255,255,255,.8), rgba(255,255,255,.06)); }
+.loading .big-orb svg { filter: drop-shadow(0 2px 4px rgba(0,0,0,.5)); }
+
+/* switch v2: the knob sits inside the glass groove, gloss on top, ON/OFF etched in, slides with a little bounce */
+.sw { width: 64px !important; height: 30px !important; position: relative; flex: none; cursor: pointer; border-radius: 99px !important;
+  border: 1px solid #8D9AA6 !important;
+  background: linear-gradient(180deg, rgba(255,255,255,.7) 0%, rgba(255,255,255,.15) 48%, rgba(0,0,0,0) 52%), linear-gradient(180deg, #D9DEE3, #C3CAD1) !important;
+  box-shadow: inset 0 2px 4px rgba(0,0,0,.22), inset 0 -1px 0 rgba(255,255,255,.6), 0 1px 0 rgba(255,255,255,.8) !important;
+  transition: background .3s, border-color .3s, box-shadow .3s; }
+.sw::before { content: 'OFF'; position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font: 800 .62rem/1 var(--font); letter-spacing: .06em;
+  color: #6B7780; text-shadow: 0 1px 0 rgba(255,255,255,.8); transition: opacity .2s; }
+.sw.on { border-color: #2B7A14 !important;
+  background: linear-gradient(180deg, rgba(255,255,255,.6) 0%, rgba(255,255,255,.12) 48%, rgba(0,0,0,0) 52%), linear-gradient(180deg, #6BD23F, #2F9A17) !important;
+  box-shadow: inset 0 2px 4px rgba(0,50,0,.35), inset 0 -1px 0 rgba(255,255,255,.35), 0 0 10px rgba(110,220,70,.55) !important; }
+.sw.on::before { content: 'ON'; right: auto; left: 10px; color: #fff; text-shadow: 0 1px 1px rgba(0,60,0,.7); }
+.sw::after { top: 2px !important; left: 2px !important; width: 24px !important; height: 24px !important; border-radius: 50%;
+  border: 1px solid rgba(0,20,50,.75) !important;
+  background: radial-gradient(ellipse 70% 45% at 50% 24%, rgba(255,255,255,.9), rgba(255,255,255,.1) 70%, transparent 72%),
+              radial-gradient(circle at 50% 120%, #9FE6FF 0, #1A8BD8 34%, #0B3E7A 66%, #071C3C 100%) !important;
+  box-shadow: 0 2px 4px rgba(0,20,50,.45), inset 0 -2px 4px rgba(80,190,255,.6) !important;
+  transition: left .32s cubic-bezier(.3,1.5,.5,1), background .3s; }
+.sw.on::after { left: 36px !important;
+  background: radial-gradient(ellipse 70% 45% at 50% 24%, rgba(255,255,255,.9), rgba(255,255,255,.1) 70%, transparent 72%),
+              radial-gradient(circle at 50% 120%, #DFFFC4 0, #4FC22A 34%, #1F6E10 66%, #0B3006 100%) !important;
+  box-shadow: 0 2px 4px rgba(0,30,0,.45), inset 0 -2px 4px rgba(150,240,110,.6), 0 0 8px rgba(160,255,120,.7) !important; }
+.sw:hover::after { box-shadow: 0 2px 4px rgba(0,20,50,.45), 0 0 10px rgba(110,200,255,.9) !important; }
+body.night .sw:not(.on) { border-color: rgba(255,255,255,.3) !important; background: linear-gradient(180deg, rgba(255,255,255,.2) 0%, rgba(255,255,255,.04) 48%, transparent 52%), rgba(0,10,30,.45) !important; }
+body.night .sw:not(.on)::before { color: rgba(220,235,255,.7); text-shadow: none; }
+@media (max-width: 760px) { .tabs { justify-content: stretch; } .tabs button { flex: 1; padding: 9px 4px; }
+  .dock { right: 12px; bottom: 12px; } .dock button, .dock a { width: 46px; height: 46px; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>
 </head>
@@ -757,10 +1009,10 @@ body.night .chip { background: rgba(255,255,255,.12); border-color: rgba(255,255
     <section class="tile glass pane">
       <h3>UV index</h3>
       <svg class="gauge" viewBox="0 0 200 84" aria-hidden="true">
-        <defs><linearGradient id="uvg" x1="0" x2="1"><stop offset="0" stop-color="#5BD13A"/><stop offset=".3" stop-color="#FFD33C"/><stop offset=".55" stop-color="#FF9A2E"/><stop offset=".78" stop-color="#F0453A"/><stop offset="1" stop-color="#9B4DCA"/></linearGradient></defs>
+        <defs><radialGradient id="knob" cx="50%" cy="115%" r="95%"><stop offset="0" stop-color="#DFFFC4"/><stop offset=".35" stop-color="#4FC22A"/><stop offset=".72" stop-color="#1F6E10"/><stop offset="1" stop-color="#0B3006"/></radialGradient><linearGradient id="uvg" x1="0" x2="1"><stop offset="0" stop-color="#5BD13A"/><stop offset=".3" stop-color="#FFD33C"/><stop offset=".55" stop-color="#FF9A2E"/><stop offset=".78" stop-color="#F0453A"/><stop offset="1" stop-color="#9B4DCA"/></linearGradient></defs>
         <path d="M14 78 A 86 86 0 0 1 186 78" fill="none" stroke="url(#uvg)" stroke-width="16" stroke-linecap="round"/>
         <path d="M14 78 A 86 86 0 0 1 186 78" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="5" stroke-linecap="round" transform="translate(0 -4)"/>
-        <circle id="uv-dot" cx="27" cy="38" r="11" fill="#fff" stroke="rgba(0,60,120,.25)" stroke-width="2"/>
+        <g id="uv-dot" transform="translate(27 38)"><circle r="12" fill="url(#knob)" stroke="rgba(0,30,0,.7)" stroke-width="1.5"/><ellipse cy="-5" rx="8" ry="5" fill="rgba(255,255,255,.7)"/></g>
         <text id="uv-num" x="100" y="76" text-anchor="middle" font-size="34" font-weight="800" fill="currentColor">2</text>
       </svg>
       <p id="uv-note">Low. No protection needed today.</p>
@@ -774,21 +1026,24 @@ body.night .chip { background: rgba(255,255,255,.12); border-color: rgba(255,255
     <section class="tile glass pane">
       <h3>Wind</h3>
       <div class="big" id="w-big">9 <small>mph</small></div>
-      <svg class="compass" viewBox="0 0 54 54" aria-hidden="true"><circle cx="27" cy="27" r="25" fill="rgba(255,255,255,.5)" stroke="rgba(255,255,255,.9)" stroke-width="2"/><text x="27" y="12" text-anchor="middle" font-size="9" font-weight="800" fill="currentColor">N</text><path id="w-arrow" d="M27 12 L33 34 L27 30 L21 34 Z" fill="#1C8FD6" transform="rotate(225 27 27)"/></svg>
+      <svg class="compass" viewBox="0 0 54 54" aria-hidden="true"><defs><radialGradient id="cmp" cx="50%" cy="115%" r="95%"><stop offset="0" stop-color="#9FE6FF"/><stop offset=".35" stop-color="#1A8BD8"/><stop offset=".7" stop-color="#0B3E7A"/><stop offset="1" stop-color="#071C3C"/></radialGradient></defs><circle cx="27" cy="27" r="25" fill="rgba(255,255,255,.5)" stroke="rgba(255,255,255,.9)" stroke-width="2"/><text x="27" y="12" text-anchor="middle" font-size="9" font-weight="800" fill="currentColor">N</text><path id="w-arrow" d="M27 12 L33 34 L27 30 L21 34 Z" fill="#1C8FD6" transform="rotate(225 27 27)"/></svg>
       <p id="w-note">From the northeast. Gusts to 16 mph.</p>
     </section>
     <section class="tile glass pane">
       <h3>Rainfall</h3>
+      <span class="torb gorb" data-c="rain"><svg viewBox="0 0 24 24"><path d="M12 3c0 0-6 7.5-6 11.5a6 6 0 0 0 12 0C18 10.5 12 3 12 3z" fill="#E6F8FF"/></svg></span>
       <div class="big" id="rf-big">0 <small>in today</small></div>
       <p id="rf-note">0.3 in expected over the next 24 hours.</p>
     </section>
     <section class="tile glass pane">
       <h3>Visibility &amp; pressure</h3>
+      <span class="torb gorb" data-c="partly"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z" fill="#fff"/><circle cx="12" cy="12" r="3.4" fill="#1A8BD8"/></svg></span>
       <div class="big" id="vis">10 <small>mi</small></div>
       <p id="pres">Pressure 30.12 inHg, rising slowly.</p>
     </section>
     <section class="tile glass pane">
       <h3>Dew point</h3>
+      <span class="torb gorb" data-c="moon"><svg viewBox="0 0 24 24"><path d="M12 4c0 0-5 6-5 9.5a5 5 0 0 0 10 0C17 10 12 4 12 4z" fill="#fff"/><path d="M5 19h14" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></span>
       <div class="big" id="dew">27°</div>
       <p id="dew-note">Dry air. Feels crisp.</p>
     </section>
@@ -808,7 +1063,7 @@ body.night .chip { background: rgba(255,255,255,.12); border-color: rgba(255,255
         <path d="M0 0 H800 V120 C 700 140 640 150 560 170 C 500 185 470 200 430 196 C 400 192 380 175 360 182 C 330 192 300 230 250 240 C 190 252 120 250 60 280 C 30 295 10 320 0 330 Z" fill="url(#land)" stroke="#fff" stroke-width="2"/>
         <path d="M380 205 C 460 200 560 185 660 165 C 720 152 770 150 800 150 V 178 C 760 182 700 192 640 205 C 560 222 470 232 395 228 Z" fill="url(#land)" stroke="#fff" stroke-width="2"/>
         <g class="rz"><ellipse id="cell1" cx="250" cy="150" rx="170" ry="95" fill="url(#rz1)"/><ellipse cx="480" cy="110" rx="140" ry="70" fill="url(#rz2)"/><ellipse cx="120" cy="260" rx="110" ry="60" fill="url(#rz2)"/></g>
-        <g transform="translate(395 205)"><circle r="14" fill="rgba(28,143,214,.25)"/><circle r="8" fill="#1C8FD6" stroke="#fff" stroke-width="3"/></g>
+        <g transform="translate(395 205)"><radialGradient id="pin" cx="50%" cy="115%" r="95%"><stop offset="0" stop-color="#DFFFC4"/><stop offset=".35" stop-color="#4FC22A"/><stop offset=".72" stop-color="#1F6E10"/><stop offset="1" stop-color="#0B3006"/></radialGradient><circle r="22" fill="rgba(79,194,42,.22)"><animate attributeName="r" values="14;26;14" dur="2.4s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;0;1" dur="2.4s" repeatCount="indefinite"/></circle><circle r="11" fill="url(#pin)" stroke="rgba(0,30,0,.7)"/><ellipse cy="-4.5" rx="7.5" ry="4.5" fill="rgba(255,255,255,.75)"/></g>
         <text x="412" y="196" font-size="15" font-weight="800" fill="#0B3E66">Queens</text>
       </svg>
     </div>
@@ -841,7 +1096,7 @@ body.night .chip { background: rgba(255,255,255,.12); border-color: rgba(255,255
       <button class="go">Check</button>
     </div>
     <div class="result">
-      <svg><use href="#i-partly"/></svg>
+      <span class="gorb" data-c="partly"><svg><use href="#i-partly"/></svg></span>
       <div><div class="rt">46°</div><p>Partly sunny · 10% chance of rain · wind 8 mph<br>Sunset at 4:33 PM, so bring a layer for after.</p></div>
       <div class="verdict">Good day for it</div>
     </div>
@@ -885,7 +1140,7 @@ body.night .chip { background: rgba(255,255,255,.12); border-color: rgba(255,255
   <section class="pane glass wet" style="margin-top:18px">
     <h2>Share and widget</h2>
     <div class="share-row">
-      <div class="widget"><small>Queens</small><div class="wt" id="wg-t">41°</div><svg><use href="#i-partly"/></svg><p id="wg-p">Partly cloudy<br>H 45° · L 34°</p></div>
+      <div class="widget"><small>Queens</small><div class="wt" id="wg-t">41°</div><span class="gorb" data-c="partly" id="wg-o"><svg><use href="#i-partly"/></svg></span><p id="wg-p">Partly cloudy<br>H 45° · L 34°</p></div>
       <div><p>Add the glass widget to your home screen once the app is installed, or send today's weather to someone as a picture.</p>
         <button class="go" style="height:46px">Share today's weather</button></div>
     </div>
@@ -900,6 +1155,7 @@ body.night .chip { background: rgba(255,255,255,.12); border-color: rgba(255,255
 
 <script>
 const q = new URLSearchParams(location.search), scene = q.get('scene');
+document.body.classList.add('hv-' + (q.get('hours') || 'c'));
 const night = scene === 'night-rain';
 if (scene === 'loading') {
   document.body.classList.add('is-loading');
@@ -918,7 +1174,7 @@ if (night) {
   $('arc-done').setAttribute('stroke-dasharray', '100 100');
   $('arc-sun').innerHTML = '<use href="#i-moon"/>'; $('arc-sun').style.left = 'calc(50% - 20px)'; $('arc-sun').style.top = '6px';
   $('daylen').textContent = 'Sun set 3 h ago · rises 7:17 AM';
-  $('uv-num').textContent = '0'; $('uv-dot').setAttribute('cx', '18'); $('uv-dot').setAttribute('cy', '62');
+  $('uv-num').textContent = '0'; $('uv-dot').setAttribute('transform', 'translate(18 66)');
   $('uv-note').textContent = 'None at night.';
   $('rf-big').innerHTML = '0.18 <small>in so far</small>'; $('rf-note').textContent = 'About 0.1 in more before midnight.';
   $('vis').innerHTML = '4 <small>mi</small>'; $('pres').textContent = 'Pressure 29.86 inHg, falling.';
@@ -928,6 +1184,7 @@ if (night) {
   document.querySelector('.hills g').innerHTML = '<path d="M0 200 C 300 140 620 160 900 210 S 1300 240 1440 180 V360 H0Z" fill="url(#hn)"/><path d="M0 200 C 300 140 620 160 900 210 S 1300 240 1440 180" fill="none" stroke="#7FD6FF" stroke-width="3" opacity=".35"/>';
 }
 
+var stops = [[20,[91,140,255]],[32,[57,184,245]],[42,[79,209,197]],[52,[126,217,87]],[64,[255,201,60]],[78,[255,138,60]]];
 // 24 hours: [label, icon, temp, chance of rain]
 const dayHours = [['Now','i-partly',41,0],['1 PM','i-partly',43,0],['2 PM','i-sun',45,0],['3 PM','i-sun',44,0],['4 PM','i-partly',42,0],['5 PM','i-moon',40,0],
   ['6 PM','i-moon',38,0],['7 PM','i-moon',37,0],['8 PM','i-cloud',36,5],['9 PM','i-cloud',36,5],['10 PM','i-cloud',35,10],['11 PM','i-cloud',35,10],
@@ -938,7 +1195,7 @@ const nightHours = [['Now','i-rain',38,80],['9 PM','i-rain',38,80],['10 PM','i-r
   ['8 AM','i-cloud',36,30],['9 AM','i-cloud',37,40],['10 AM','i-rain',38,55],['11 AM','i-rain',40,65],['12 PM','i-rain',42,70],['1 PM','i-rain',43,70],
   ['2 PM','i-rain',44,65],['3 PM','i-rain',44,55],['4 PM','i-cloud',43,40],['5 PM','i-cloud',41,30],['6 PM','i-cloud',40,20],['7 PM','i-cloud',39,15]];
 $('hours').innerHTML = (night ? nightHours : dayHours).map(([t,i,v,p],k) =>
-  `<div class="hour${k ? '' : ' now-h'}${t === '12 AM' ? ' daybreak' : ''}"><time>${t === '12 AM' ? 'Tue' : t}</time><div class="drop"><svg><use href="#${i}"/></svg></div><b>${v}°</b><span class="pp">${p >= 20 ? p + '%' : ''}</span></div>`).join('');
+  `<div data-c="${i.slice(2)}" style="--tc:${tcol(v)}" class="hour${k ? '' : ' now-h'}${t === '12 AM' ? ' daybreak' : ''}"><time>${t === '12 AM' ? 'Tue' : t}</time><div class="drop"><svg><use href="#${i}"/></svg></div><b>${v}°</b><span class="pp">${p >= 20 ? p + '%' : ''}</span></div>`).join('');
 
 // rain in the next 2 hours, in 15-minute steps (inches per hour)
 const rain = night ? [.12,.1,.09,.06,.04,.02,0,0] : [0,0,0,0,0,0,0,0];
@@ -947,7 +1204,6 @@ $('rain-head').textContent = night ? 'Light rain, easing off around 9:20 PM' : '
 if (!night) document.querySelector('.rainnow').classList.add('dry');
 
 // temperature → color, so a cold day reads cold and a warm one reads warm
-const stops = [[20,[91,140,255]],[32,[57,184,245]],[42,[79,209,197]],[52,[126,217,87]],[64,[255,201,60]],[78,[255,138,60]]];
 function tcol(t) {
   if (t <= stops[0][0]) return `rgb(${stops[0][1]})`;
   for (let k = 1; k < stops.length; k++) if (t <= stops[k][0]) {
@@ -958,12 +1214,12 @@ function tcol(t) {
 const days = [['Today','i-partly',10,34,45],['Tue','i-rain',70,36,44],['Wed','i-rain',60,33,40],['Thu','i-cloud',20,29,38],['Fri','i-sun',0,27,41],['Sat','i-partly',10,31,46],['Sun','i-sun',0,35,50]];
 const lo = 25, hi = 52;
 $('days').innerHTML = days.map(([d,i,p,a,b]) =>
-  `<li><span class="d">${d}</span><svg><use href="#${i}"/></svg><span class="p">${p ? p + '%' : ''}</span><span class="lo">${a}°</span>
+  `<li><span class="d">${d}</span><span class="gorb" data-c="${i.slice(2)}"><svg><use href="#${i}"/></svg></span><span class="p">${p ? p + '%' : ''}</span><span class="lo">${a}°</span>
    <span class="tube"><i style="left:${(a-lo)/(hi-lo)*100}%;right:${100-(b-lo)/(hi-lo)*100}%;--tg:linear-gradient(90deg, ${tcol(a)}, ${tcol(b)})"></i></span><span class="hi">${b}°</span></li>`).join('');
 
 // saved cities
 const cities = [['Queens', night ? 'i-rain' : 'i-partly', night ? 38 : 41, true], ['Miami','i-sun',79], ['Boston','i-cloud',35], ['Santo Domingo','i-partly',84]];
-$('cities').innerHTML = cities.map(([n,i,t,on]) => `<button class="city glass${on ? ' on' : ''}"><svg><use href="#${i}"/></svg>${n} <small>${t}°</small></button>`).join('')
+$('cities').innerHTML = cities.map(([n,i,t,on]) => `<button class="city glass${on ? ' on' : ''}"><span class="gorb" data-c="${i.slice(2)}"><svg><use href="#${i}"/></svg></span>${n} <small>${t}°</small></button>`).join('')
   + '<button class="city glass add" aria-label="Add a city">+</button>';
 
 // drag to scroll the hours
@@ -989,7 +1245,7 @@ if (night) {
   $('h-sum').textContent = 'Rain eases around 11 PM, dry overnight. More rain from mid-morning tomorrow.';
   $('wg-t').textContent = '38°'; $('wg-p').innerHTML = 'Light rain<br>H 44° · L 36°';
   document.querySelector('.widget').style.background = 'linear-gradient(180deg, #0B2E66, #1F5FA6 70%, #3C86C4)';
-  document.querySelector('.widget use').setAttribute('href', '#i-rain');
+  document.querySelector('.widget use').setAttribute('href', '#i-rain'); $('wg-o').dataset.c = 'rain';
   $('daylen').innerHTML = 'Waning crescent moon';
 }
 
@@ -997,7 +1253,7 @@ if (night) {
 const legs = night
   ? [['Left','8:00 AM','i-cloud','34°','Cloudy, dry'],['Back','6:00 PM','i-rain','39°','Light rain, bring the umbrella']]
   : [['Leave','8:00 AM','i-rain','36°','Light rain starting'],['Back','6:00 PM','i-moon','38°','Dry, breezy']];
-$('legs').innerHTML = legs.map(([a,t,i,v,n]) => `<div class="leg"><div><small>${a}</small><strong>${t}</strong></div><svg><use href="#${i}"/></svg><div><strong>${n}</strong><div class="edit">Tomorrow</div></div><span class="t">${v}</span></div>`).join('');
+$('legs').innerHTML = legs.map(([a,t,i,v,n]) => `<div class="leg"><div><small>${a}</small><strong>${t}</strong></div><span class="gorb" data-c="${i.slice(2)}"><svg><use href="#${i}"/></svg></span><div><strong>${n}</strong><div class="edit">Tomorrow</div></div><span class="t">${v}</span></div>`).join('');
 const lines = [['7','#B933AD','Good service',''],['E','#0039A6','Good service',''],['F','#FF6319','Delays','warn'],['M','#FF6319','Good service',''],['R','#FCCC0A','Good service','']];
 $('lines').innerHTML = lines.map(([n,c,st,w]) => `<div class="line"><span class="bullet" style="background:${c};${n === 'R' ? 'color:#222' : ''}">${n}</span><span>${n} train</span><span class="st ${w}">${st}</span></div>`).join('')
   .replace(/<\/div><div class="line">/g, '</div><div class="line">');
@@ -1011,25 +1267,27 @@ const tmin = Math.min(...temps) - 3, tmax = Math.max(...temps) + 3, ty = v => 17
 let path = `M ${xs(0)} ${ty(temps[0])}`;
 for (let k = 1; k < n; k++) { const x0 = xs(k-1), x1 = xs(k), y0 = ty(temps[k-1]), y1 = ty(temps[k]); path += ` C ${(x0+x1)/2} ${y0} ${(x0+x1)/2} ${y1} ${x1} ${y1}`; }
 const tStops = temps.map((t,k) => `<stop offset="${k/(n-1)}" stop-color="${tcol(t)}"/>`).join('');
-$('c-temp').innerHTML = `<defs><linearGradient id="tl" x1="0" x2="1">${tStops}</linearGradient>
+const orbDefs = (id, a, b) => `<radialGradient id="${id}" cx="50%" cy="115%" r="95%"><stop offset="0" stop-color="${a}"/><stop offset=".35" stop-color="${b}"/><stop offset=".72" stop-color="#0B3E7A"/><stop offset="1" stop-color="#071C3C"/></radialGradient>`;
+const orbAt = (x, y, id, r = 8) => `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#${id})" stroke="rgba(0,20,50,.7)" stroke-width="1"/><ellipse cx="${x}" cy="${y - r * .42}" rx="${r * .68}" ry="${r * .42}" fill="rgba(255,255,255,.75)"/>`;
+$('c-temp').innerHTML = `<defs>${orbDefs('po', '#FFE9A0', '#3CB4F5')}<linearGradient id="tl" x1="0" x2="1">${tStops}</linearGradient>
   <linearGradient id="ta" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
   <path d="${path} L ${xs(n-1)} 190 L ${xs(0)} 190 Z" fill="url(#ta)"/>
   <path d="${path}" fill="none" stroke="url(#tl)" stroke-width="6" stroke-linecap="round"/>
   <path d="${path}" fill="none" stroke="#fff" stroke-width="1.6" stroke-opacity=".8" transform="translate(0 -2)"/>
-  ${temps.map((t,k) => k % (innerWidth < 760 ? 4 : 3) ? '' : `<circle cx="${xs(k)}" cy="${ty(t)}" r="7" fill="#fff" stroke="${tcol(t)}" stroke-width="3"/><text x="${xs(k)}" y="${ty(t) - 15}" text-anchor="middle" font-size="16" font-weight="800" fill="currentColor">${t}°</text>`).join('')}`;
+  ${temps.map((t,k) => k % (innerWidth < 760 ? 4 : 3) ? '' : `${orbAt(xs(k), ty(t), 'po', 9)}<text x="${xs(k)}" y="${ty(t) - 16}" text-anchor="middle" font-size="16" font-weight="800" fill="currentColor">${t}°</text>`).join('')}`;
 const narrow = innerWidth < 760, step = narrow ? 6 : 3;
 const ax = HS.filter((h,k) => k % step === 0).map(h => `<span>${h[0]}</span>`).join('');
 ['axis','axis2','axis3'].forEach(i => $(i).innerHTML = ax);
 W = sized('c-rain', 120); xs = k => 14 + k * (W - 28) / (n - 1);
 const bw = Math.max(6, (W - 28) / n * .62);
-$('c-rain').innerHTML = `<defs><linearGradient id="rbar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8FE3FF"/><stop offset="1" stop-color="#1C8FD6"/></linearGradient></defs>` +
+$('c-rain').innerHTML = `<defs><linearGradient id="rbar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C9F2FF"/><stop offset=".5" stop-color="#6FD6FF"/><stop offset=".5" stop-color="#1A8BD8"/><stop offset="1" stop-color="#0E6FB8"/></linearGradient></defs>` +
   HS.map((h,k) => { const v = h[3], bh = Math.max(3, v / 100 * 96); return `<rect x="${xs(k) - bw/2}" y="${116 - bh}" width="${bw}" height="${bh}" rx="${bw/2.5}" fill="${v ? 'url(#rbar)' : 'rgba(255,255,255,.5)'}"/>`; }).join('') +
   (() => { const m = HS.reduce((a,h,k) => h[3] > HS[a][3] ? k : a, 0); return `<text x="${xs(m)}" y="${116 - HS[m][3] / 100 * 96 - 8}" text-anchor="middle" font-size="14" font-weight="800" fill="currentColor">${HS[m][3]}%</text>`; })();
 W = sized('c-wind', 120); xs = k => 14 + k * (W - 28) / (n - 1);
 const wind = HS.map((h,k) => 7 + Math.round(5 * Math.sin(k / 4) + (k > 16 ? 8 : 0)));
 let wp = `M ${xs(0)} ${112 - wind[0] * 4}`; for (let k = 1; k < n; k++) { const x0 = xs(k-1), x1 = xs(k); wp += ` C ${(x0+x1)/2} ${112 - wind[k-1]*4} ${(x0+x1)/2} ${112 - wind[k]*4} ${x1} ${112 - wind[k]*4}`; }
-$('c-wind').innerHTML = `<path d="${wp}" fill="none" stroke="#5CC22E" stroke-width="5" stroke-linecap="round"/>` +
-  wind.map((w,k) => k % step ? '' : `<circle cx="${xs(k)}" cy="${112 - w*4}" r="5" fill="#fff" stroke="#5CC22E" stroke-width="3"/><text x="${xs(k)}" y="${100 - w * 4}" text-anchor="middle" font-size="14" font-weight="800" fill="currentColor">${w}</text>`).join('') +
+$('c-wind').innerHTML = `<defs>${orbDefs('pw', '#DFFFC4', '#4FC22A')}</defs><path d="${wp}" fill="none" stroke="#5CC22E" stroke-width="5" stroke-linecap="round"/>` +
+  wind.map((w,k) => k % step ? '' : `${orbAt(xs(k), 112 - w*4, 'pw', 7)}<text x="${xs(k)}" y="${100 - w * 4}" text-anchor="middle" font-size="14" font-weight="800" fill="currentColor">${w}</text>`).join('') +
   `<text x="${W - 4}" y="12" text-anchor="end" font-size="13" font-weight="700" fill="currentColor" opacity=".6">mph</text>`;
 }
 const HS = night ? nightHours : dayHours;
@@ -1040,6 +1298,7 @@ if (q.get('tab') === 'hourly') requestAnimationFrame(drawCharts);
 addEventListener('resize', () => document.querySelector('[data-view=hourly]').classList.contains('on') && drawCharts());
 
 $('music').addEventListener('click', e => { const on = !AeroMusic.playing; on ? AeroMusic.play('aero') : AeroMusic.stop(); e.currentTarget.setAttribute('aria-pressed', on); });
+document.querySelectorAll('.sw').forEach(w => { w.setAttribute('role', 'switch'); w.tabIndex = 0; w.addEventListener('click', () => w.classList.toggle('on')); });
 document.querySelectorAll('.wet').forEach(w => w.insertAdjacentHTML('beforeend', '<i class="trickle" aria-hidden="true"></i>'));
 </script>
 </body>
