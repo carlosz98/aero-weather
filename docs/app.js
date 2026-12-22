@@ -128,6 +128,7 @@ function render() {
   document.body.classList.toggle('overcast', k === 'cloud' || k === 'rain' || k === 'storm' || k === 'snow');
   document.body.classList.toggle('storm', k === 'storm');
   setHills(!c.is_day);
+  renderLife();
   document.title = `${deg(c.temperature_2m)} ${state.city.name} · Aero Weather`;
   $('city').textContent = state.city.name.toLowerCase();
   $('city').style.fontSize = state.city.name.length > 11 ? `clamp(3rem, ${Math.max(6, 150 / state.city.name.length)}vw, 12rem)` : '';
@@ -388,6 +389,7 @@ $('share').addEventListener('click', async () => {
   x.font = '700 48px "Nunito Sans Variable", sans-serif'; x.fillText(sunnyText(c.weather_code, c.is_day), 150, 580);
   x.font = '600 40px "Nunito Sans Variable", sans-serif'; x.fillText(`High ${deg(D.temperature_2m_max[ti])} · Low ${deg(D.temperature_2m_min[ti])}`, 150, 650);
   x.shadowBlur = 0; x.font = '700 32px "Nunito Sans Variable", sans-serif'; x.fillStyle = 'rgba(255,255,255,.9)'; x.fillText('Aero Weather', 90, 1020);
+  try { const ic = new Image(); ic.src = 'icon.svg'; await ic.decode(); x.drawImage(ic, 830, 170, 130, 130); } catch {}
   const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
   const file = new File([blob], `weather-${state.city.name.toLowerCase().replace(/\W+/g, '-')}.png`, { type: 'image/png' });
   if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: `${state.city.name} weather` }); return; } catch (e) { if (e.name === 'AbortError') return; } }
@@ -559,6 +561,7 @@ function drawCharts() {
     `<text x="${W - 4}" y="12" text-anchor="end" font-size="13" font-weight="700" fill="currentColor" opacity=".6">${spdU()}</text>`;
 }
 addEventListener('resize', () => document.querySelector('[data-view=hourly]').classList.contains('on') && drawCharts());
+let lifeW = innerWidth; addEventListener('resize', () => { if (state.wx && (innerWidth < 760) !== (lifeW < 760)) { lifeKey = ''; renderLife(); } lifeW = innerWidth; });
 
 /* ── plan tab ──────────────────────────────────────────── */
 function fillPlanDays() {
@@ -741,16 +744,63 @@ function wxSound(on) {
   src.connect(f); f.connect(g); g.connect(ctx.destination); src.start();
 }
 
-/* bubble pops */
-document.querySelectorAll('.sky .bubble').forEach(b => b.addEventListener('click', () => {
-  if (!state.prefs.pops) return;
+
+/* ── Frutiger Aero life: what's in the sky follows the real weather ── */
+const rnd = (a, b) => a + Math.random() * (b - a);
+let lifeKey = '', bflyTimer = null;
+function renderLife() {
+  const c = state.wx.current, k = kind(c.weather_code, c.is_day), wet = k === 'rain' || k === 'storm';
+  const snowing = k === 'snow', sunny = c.is_day && (k === 'sun' || k === 'partly');
+  // wind pushes bubbles and snow sideways: the east-west part of the real wind
+  const toward = ((c.wind_direction_10m + 180) % 360) * Math.PI / 180;
+  const drift = Math.max(-40, Math.min(40, Math.sin(toward) * c.wind_speed_10m * 1.3));
+  const key = [c.is_day, k, Math.round(drift / 5)].join('|');
+  document.body.classList.toggle('snowing', snowing);
+  if (key === lifeKey) return; lifeKey = key;
+  const L = $('life'), small = innerWidth < 760, out = [];
+  L.style.setProperty('--drift', drift.toFixed(1) + 'vw');
+  if (c.is_day && !wet && !snowing) for (let i = 0; i < (small ? 9 : 16); i++) {
+    const sz = Math.round(Math.random() < .2 ? rnd(70, 110) : rnd(14, 56));
+    out.push(`<span class="bubble rise" style="left:${rnd(2, 96).toFixed(1)}%;width:${sz}px;height:${sz}px;--dur:${rnd(16, 32).toFixed(1)}s;--delay:-${rnd(0, 30).toFixed(1)}s;--sw:${rnd(4, 8).toFixed(1)}s;--rest:${rnd(20, 70).toFixed(0)}%"></span>`);
+  }
+  if (sunny) for (let i = 0; i < (small ? 5 : 9); i++)
+    out.push(`<span class="spark" style="left:${rnd(3, 97).toFixed(1)}%;bottom:${rnd(2, 22).toFixed(1)}vh;--t:${rnd(2, 3.6).toFixed(1)}s;--d:-${rnd(0, 3).toFixed(1)}s"></span>`);
+  if (!c.is_day && !wet && !snowing) for (let i = 0; i < (small ? 10 : 18); i++) {
+    const v = () => `${rnd(-60, 60).toFixed(0)}px`;
+    out.push(`<span class="fly" style="left:${rnd(3, 97).toFixed(1)}%;bottom:${rnd(4, 40).toFixed(1)}vh;--dur:${rnd(6, 12).toFixed(1)}s;--delay:-${rnd(0, 8).toFixed(1)}s;--b:${rnd(2, 4.5).toFixed(1)}s;--x1:${v()};--y1:${v()};--x2:${v()};--y2:${v()};--x3:${v()};--y3:${v()}"></span>`);
+  }
+  if (snowing) for (let i = 0; i < (small ? 22 : 40); i++) {
+    const sz = rnd(5, 14).toFixed(0);
+    out.push(`<span class="flake" style="left:${rnd(0, 100).toFixed(1)}%;width:${sz}px;height:${sz}px;--dur:${rnd(8, 16).toFixed(1)}s;--delay:-${rnd(0, 16).toFixed(1)}s"></span>`);
+  }
+  L.innerHTML = out.join('');
+  clearTimeout(bflyTimer);
+  if (sunny) bflyTimer = setTimeout(butterfly, rnd(3000, 9000));
+}
+function butterfly() {
+  if (document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) { bflyTimer = setTimeout(butterfly, 20000); return; }
+  const b = document.createElement('div'); b.className = 'bfly';
+  b.innerHTML = `<svg viewBox="0 0 54 44"><defs><radialGradient id="bw" cx="30%" cy="40%" r="80%"><stop offset="0" stop-color="#8FE3FF"/><stop offset=".45" stop-color="#1E7BEA"/><stop offset=".85" stop-color="#0B2E8A"/><stop offset="1" stop-color="#02113A"/></radialGradient></defs>
+    <g class="wing"><path d="M27 22 C 18 2 2 0 3 12 C 4 22 16 24 27 22Z" fill="url(#bw)" stroke="#02113A" stroke-width="1"/><path d="M27 22 C 36 2 52 0 51 12 C 50 22 38 24 27 22Z" fill="url(#bw)" stroke="#02113A" stroke-width="1"/>
+    <path d="M27 23 C 18 26 8 34 13 40 C 18 44 24 34 27 23Z" fill="url(#bw)" stroke="#02113A" stroke-width="1"/><path d="M27 23 C 36 26 46 34 41 40 C 36 44 30 34 27 23Z" fill="url(#bw)" stroke="#02113A" stroke-width="1"/>
+    <ellipse cx="14" cy="11" rx="5" ry="2.5" fill="#fff" opacity=".55"/><ellipse cx="40" cy="11" rx="5" ry="2.5" fill="#fff" opacity=".55"/></g>
+    <rect x="26" y="14" width="2" height="20" rx="1" fill="#02113A"/></svg>`;
+  document.querySelector('.sky').appendChild(b);
+  const W = innerWidth, H = innerHeight, ltr = Math.random() < .5, y0 = rnd(.25, .7) * H;
+  const pts = Array.from({ length: 7 }, (_, i) => ({ x: (ltr ? -80 + (W + 160) * i / 6 : W + 80 - (W + 160) * i / 6), y: y0 + Math.sin(i * 1.3 + rnd(0, 2)) * rnd(40, 110) }));
+  b.animate(pts.map((p, i) => ({ transform: `translate(${p.x}px, ${p.y}px) rotate(${ltr ? 8 : -8}deg) scaleX(${ltr ? 1 : -1})`, offset: i / 6 })), { duration: rnd(12000, 17000), easing: 'linear' }).onfinish = () => b.remove();
+  bflyTimer = setTimeout(butterfly, rnd(25000, 45000));
+}
+// tap a bubble to pop it
+document.addEventListener('click', e => {
+  const b = e.target.closest('.bubble'); if (!b || !state.prefs.pops) return;
   b.classList.add('pop');
   try { const ctx = new (window.AudioContext || window.webkitAudioContext)(), o = ctx.createOscillator(), g = ctx.createGain();
     o.frequency.setValueAtTime(500, ctx.currentTime); o.frequency.exponentialRampToValueAtTime(1600, ctx.currentTime + .07);
     g.gain.setValueAtTime(.18, ctx.currentTime); g.gain.exponentialRampToValueAtTime(.0001, ctx.currentTime + .16);
     o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + .2); setTimeout(() => ctx.close(), 400); } catch {}
   setTimeout(() => b.classList.remove('pop'), 4000);
-}));
+});
 
 /* ── banners and notifications ─────────────────────────── */
 function toast(k, title, text, ms = 6000) {
