@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Aero Weather — mockup</title>
+<title>Aero Weather</title>
 <link rel="stylesheet" href="fonts/nunito-sans/index.css">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <style>
 /* ── tokens ─────────────────────────────────────────── */
 :root {
@@ -68,7 +69,7 @@ body.night .moon { display: block; }
 .rain { display: none; position: absolute; inset: 0;
   background: repeating-linear-gradient(105deg, transparent 0 22px, rgba(200,230,255,.22) 22px 23px, transparent 23px 47px);
   background-size: 100% 140px; animation: rain .5s linear infinite; }
-body.night .rain { display: block; }
+
 @keyframes rain { to { background-position: -40px 140px; } }
 
 /* ── layout ─────────────────────────────────────────── */
@@ -158,7 +159,7 @@ body.night .tube { background: rgba(255,255,255,.12); }
 .readings dd { margin: 2px 0 0; font-size: 1.35rem; font-weight: 700; }
 
 /* raindrops resting on the glass at night */
-body.night .wet::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+body.raining .wet::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
   background:
     radial-gradient(circle at 12% 30%, rgba(255,255,255,.55) 0 2px, transparent 3px),
     radial-gradient(circle at 34% 70%, rgba(255,255,255,.45) 0 3px, transparent 4px),
@@ -348,7 +349,7 @@ body.night .bars { border-color: rgba(255,255,255,.25); }
 .radar { margin-top: 18px; }
 .radar .map { position: relative; border-radius: 16px; overflow: hidden; aspect-ratio: 16 / 7; border: 1px solid rgba(255,255,255,.8);
   box-shadow: inset 0 2px 10px rgba(0,50,110,.25); }
-.radar .map svg { display: block; width: 100%; height: 100%; }
+.radar .map > svg { display: block; width: 100%; height: 100%; }
 .radar .map::after { content: ''; position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(180deg, rgba(255,255,255,.35), rgba(255,255,255,0) 40%); }
 .scrub { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
@@ -421,7 +422,7 @@ body.is-loading .app { visibility: hidden; }
 .rain::after { content: ''; position: absolute; inset: 0;
   background: repeating-linear-gradient(105deg, transparent 0 34px, rgba(220,240,255,.14) 34px 35px, transparent 35px 71px);
   background-size: 100% 220px; animation: rain .85s linear infinite; }
-body.night .wet > .trickle { content: ''; position: absolute; z-index: 2; top: -10%; width: 3px; height: 14px; border-radius: 3px; pointer-events: none;
+body.raining .wet > .trickle { content: ''; position: absolute; z-index: 2; top: -10%; width: 3px; height: 14px; border-radius: 3px; pointer-events: none;
   left: 23%; width: 5px; border-radius: 50% 50% 50% 50% / 30% 30% 70% 70%; background: radial-gradient(circle at 40% 70%, #fff 0 25%, rgba(200,230,255,.5) 60%, rgba(255,255,255,0)); box-shadow: 280px -60px 0 -1px rgba(220,240,255,.5), 540px 30px 0 -1px rgba(220,240,255,.45);
   animation: trickle 4.5s cubic-bezier(.6,0,.9,.6) infinite; height: 9px; }
 @keyframes trickle { to { top: 105%; } }
@@ -804,7 +805,73 @@ body.night .history div { background: linear-gradient(180deg, rgba(255,255,255,.
 .sw:hover::after { box-shadow: 0 2px 4px rgba(0,20,50,.45), 0 0 10px rgba(110,200,255,.9) !important; }
 body.night .sw:not(.on) { border-color: rgba(255,255,255,.3) !important; background: linear-gradient(180deg, rgba(255,255,255,.2) 0%, rgba(255,255,255,.04) 48%, transparent 52%), rgba(0,10,30,.45) !important; }
 body.night .sw:not(.on)::before { color: rgba(220,235,255,.7); text-shadow: none; }
-@media (max-width: 760px) { .tabs { justify-content: stretch; } .tabs button { flex: 1; padding: 9px 4px; }
+
+/* ══ working app ═══════════════════════════════════════════════════ */
+body.raining .rain { display: block !important; }
+body:not(.raining) .rain { display: none !important; }
+body:not(.raining) .wet > .trickle { display: none; }
+body.overcast .sun, body.overcast .flare { opacity: .35; }
+[data-c="snow"] { --g1: #FFFFFF; --g2: #A9C7E3; --g3: rgba(220,235,255,.6); }
+[data-c="storm"] { --g1: #FFE9A0; --g2: #5B4FD0; --g3: rgba(160,130,255,.6); }
+.hidden { display: none !important; }
+/* search results */
+.search { position: relative; overflow: visible !important; }
+.results { position: absolute; left: 0; right: 0; top: calc(100% + 8px); z-index: 50; list-style: none; margin: 0; padding: 6px; border-radius: 14px;
+  background: linear-gradient(180deg, rgba(255,255,255,.97), rgba(232,245,253,.95)); border: 1px solid rgba(60,127,177,.45); box-shadow: 0 14px 34px rgba(9,70,125,.3); }
+.results li button { width: 100%; display: flex; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 0; border-radius: 8px; background: none; font: inherit; color: #0B3E66; cursor: pointer; text-align: left; }
+.results li button:hover, .results li button:focus { background: var(--w7-hover); outline: none; }
+.results small { color: rgba(11,62,102,.65); font-weight: 600; }
+.results .empty { padding: 10px 12px; color: rgba(11,62,102,.7); font-weight: 600; }
+/* saved city remove */
+.city { position: relative; }
+.city .x { margin-left: 4px; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-size: .8rem; line-height: 1; color: #555; background: rgba(0,0,0,.06); }
+.city .x:hover { background: #E8352B; color: #fff; }
+.city.on .x { display: none; }
+/* alert details */
+.alert { cursor: pointer; flex-wrap: wrap; z-index: 3; }
+.place h1 { pointer-events: none; }
+.alert .more { cursor: pointer; text-decoration: underline; }
+.alert-body { flex-basis: 100%; position: relative; margin: 8px 0 4px 46px; font-size: .9rem; font-weight: 600; line-height: 1.45; white-space: pre-line; max-height: 260px; overflow: auto; }
+/* radar map */
+.radar .map { background: #CFE8F7; }
+.radar .map .leaflet-container { width: 100%; height: 100%; background: #CFE8F7; font-family: var(--font); }
+.radar .map::after { z-index: 500; }
+.pin-orb { width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(0,30,0,.7); position: relative;
+  background: radial-gradient(ellipse 70% 45% at 50% 24%, rgba(255,255,255,.9), rgba(255,255,255,.1) 70%, transparent 72%), radial-gradient(circle at 50% 120%, #DFFFC4 0, #4FC22A 34%, #1F6E10 66%, #0B3006 100%);
+  box-shadow: 0 0 0 6px rgba(79,194,42,.25), 0 2px 6px rgba(0,0,0,.4); }
+.radar-note { margin: 8px 0 0; font-size: .8rem; font-weight: 600; color: var(--ink-soft); }
+.scrub .track { cursor: pointer; }
+/* plan inputs */
+.field input, .field select { border: 0; background: none; font: inherit; font-size: 1.05rem; font-weight: 800; color: var(--ink); padding: 0; outline: none; width: 100%; }
+.field select option { color: #0B3E66; }
+.plan-form .field { position: relative; }
+.plan-err { margin: 10px 0 0; font-weight: 700; color: #B3261E; }
+/* commute settings */
+.leg input[type=time] { border: 1px solid #ABADB3; border-radius: 3px; background: #fff; font: inherit; font-weight: 800; font-size: .95rem; color: #0B3E66; padding: 2px 4px; width: 7.2rem; }
+.linepick { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; }
+.linepick button { width: 30px; height: 30px; border-radius: 50%; border: 2px solid transparent; color: #fff; font: 900 .85rem/1 var(--font); cursor: pointer; opacity: .45; }
+.linepick button.on { opacity: 1; border-color: #fff; box-shadow: 0 0 0 2px #1A8BD8; }
+.edit { cursor: pointer; }
+.line a { color: #1C8FD6; font-weight: 800; }
+/* in-app banners (Aero style) */
+.toasts { position: fixed; top: 16px; right: 16px; z-index: 60; display: grid; gap: 10px; width: min(380px, calc(100vw - 32px)); }
+.toast { display: flex; gap: 12px; align-items: center; padding: 12px 14px 12px 12px; border-radius: 18px; position: relative; overflow: hidden; color: #0B3E66; animation: toastIn .45s cubic-bezier(.3,1.4,.5,1);
+  background: linear-gradient(180deg, rgba(255,255,255,.96), rgba(225,245,255,.9)); border: 1px solid #fff; box-shadow: 0 12px 28px rgba(9,70,125,.3), 0 0 22px rgba(130,220,255,.35); }
+.toast::before { content: ''; position: absolute; left: 1px; right: 1px; top: 1px; height: 48%; border-radius: 17px 17px 40% 40% / 17px 17px 10px 10px; background: linear-gradient(rgba(255,255,255,.9), rgba(255,255,255,0)); pointer-events: none; }
+.toast .gorb { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; flex: none; }
+.toast .gorb svg { width: 28px; height: 28px; }
+.toast div { position: relative; flex: 1; } .toast b { display: block; } .toast span { display: block; font-size: .88rem; font-weight: 600; opacity: .8; }
+.toast button { position: relative; border: 0; background: none; font-size: 1.1rem; cursor: pointer; color: #0B3E66; opacity: .6; }
+@keyframes toastIn { from { transform: translateY(-20px) scale(.95); opacity: 0; } }
+/* loading / error */
+.loading .retry { margin-top: 16px; }
+.status-line { font-size: .8rem; font-weight: 700; color: rgba(255,255,255,.9); text-shadow: 0 1px 4px rgba(0,50,110,.5); margin: 6px 0 0 4px; }
+.bubble { pointer-events: auto; cursor: pointer; }
+.bubble.pop { animation: pop .35s ease-out forwards !important; }
+@keyframes pop { 60% { transform: scale(1.35); opacity: .6; } 100% { transform: scale(1.6); opacity: 0; } }
+.sky { pointer-events: none; } .sky .bubble { pointer-events: auto; }
+@media (max-width: 760px) { .tile .torb, .compass { width: 40px !important; height: 40px !important; right: 10px !important; top: 10px !important; } .tile .torb svg { width: 22px; height: 22px; } .tile h3 { padding-right: 44px; } .radar .leaflet-control-attribution { font-size: 9px; }
+  .tabs { justify-content: stretch; } .tabs button { flex: 1; padding: 9px 4px; }
   .dock { right: 12px; bottom: 12px; } .dock button, .dock a { width: 46px; height: 46px; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>
@@ -824,6 +891,7 @@ body.night .sw:not(.on)::before { color: rgba(220,235,255,.7); text-shadow: none
     <symbol id="i-partly" viewBox="0 0 64 64"><circle cx="38" cy="24" r="15" fill="url(#g-sun)"/><ellipse cx="35" cy="17" rx="8" ry="4.5" fill="url(#g-shine)"/><path d="M14 54h28a10 10 0 0 0 1-20 13 13 0 0 0-25-3 11 11 0 0 0-4 23z" fill="url(#g-cloud)" stroke="#fff"/><path d="M19 38a11 9 0 0 1 20-3" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".9"/></symbol>
     <symbol id="i-rain" viewBox="0 0 64 64"><path d="M16 38h30a10 10 0 0 0 1-20 14 14 0 0 0-27-3 11 11 0 0 0-4 23z" fill="url(#g-dark)" stroke="#fff"/><path d="M20 22a12 9 0 0 1 22-3" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/>
       <path d="M22 44c0 0-4 6-4 9a4 4 0 0 0 8 0c0-3-4-9-4-9z" fill="url(#g-drop)"/><path d="M34 46c0 0-4 6-4 9a4 4 0 0 0 8 0c0-3-4-9-4-9z" fill="url(#g-drop)"/><path d="M46 44c0 0-4 6-4 9a4 4 0 0 0 8 0c0-3-4-9-4-9z" fill="url(#g-drop)"/></symbol>
+    <symbol id="i-snow" viewBox="0 0 64 64"><path d="M16 36h30a10 10 0 0 0 1-20 14 14 0 0 0-27-3 11 11 0 0 0-4 23z" fill="url(#g-cloud)" stroke="#fff"/><g fill="#fff" stroke="#9CC3E8" stroke-width="1"><circle cx="22" cy="47" r="3.2"/><circle cx="33" cy="52" r="3.2"/><circle cx="44" cy="47" r="3.2"/></g></symbol>
     <symbol id="i-moon" viewBox="0 0 64 64"><circle cx="32" cy="32" r="20" fill="url(#g-moon)"/><circle cx="26" cy="27" r="3" fill="#B9CCEC"/><circle cx="38" cy="38" r="4" fill="#C3D4F0"/><ellipse cx="28" cy="21" rx="11" ry="6" fill="url(#g-shine)"/></symbol>
     <symbol id="b-coat" viewBox="0 0 24 24"><path d="M8 3l4 3 4-3 4 3-2 5v10H6V11L4 6z" fill="#fff"/><path d="M12 6v15" stroke="#1E93D8" stroke-width="1.6"/></symbol>
     <symbol id="b-umb" viewBox="0 0 24 24"><path d="M2 12a10 9 0 0 1 20 0z" fill="#fff"/><path d="M12 12v7a2 2 0 0 1-4 0" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></symbol>
@@ -905,8 +973,9 @@ body.night .sw:not(.on)::before { color: rgba(220,235,255,.7); text-shadow: none
 <div class="loading" aria-live="polite">
   <div>
     <div class="big-orb"><svg viewBox="0 0 64 64"><use href="#i-partly"/></svg></div>
-    <p>Looking at the sky over Queens</p>
-    <small>Getting the latest forecast</small>
+    <p id="ld-t">Looking at the sky</p>
+    <small id="ld-s">Getting the latest forecast</small>
+    <button class="go retry hidden" id="retry">Try again</button>
   </div>
 </div>
 
@@ -914,25 +983,28 @@ body.night .sw:not(.on)::before { color: rgba(220,235,255,.7); text-shadow: none
   <div class="topbar">
     <label class="search glass">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M16 16l5 5"/></svg>
-      <input type="search" placeholder="Search a city" aria-label="Search a city">
+      <input type="search" id="q" placeholder="Search a city" aria-label="Search a city" autocomplete="off">
+      <ul class="results hidden" id="results" role="listbox"></ul>
     </label>
-    <button class="orb-btn" aria-label="Use my location">
+    <button class="orb-btn" id="locate" aria-label="Use my location" title="Use my location">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
     </button>
-    <div class="units glass" role="group" aria-label="Units"><button aria-pressed="true">°F</button><button aria-pressed="false">°C</button></div>
+    <div class="units glass" role="group" aria-label="Units"><button id="u-f" aria-pressed="true">°F</button><button id="u-c" aria-pressed="false">°C</button></div>
   </div>
 
   <nav class="cities" aria-label="Saved cities" id="cities"></nav>
 
-  <div class="alert" role="status">
+  <div class="alert hidden" id="alert" role="status">
     <span class="ico">!</span>
-    <div><strong>Wind Advisory</strong><span>Tue 10 AM to 6 PM · Gusts up to 45 mph</span></div>
-    <span class="more">Details</span>
+    <div><strong id="al-title"></strong><span id="al-sub"></span></div>
+    <span class="more" id="al-more">Details</span>
+    <div class="alert-body hidden" id="al-body"></div>
   </div>
 
   <section class="place">
     <h1 id="city">queens</h1>
     <p id="region">New York, United States</p>
+    <p class="status-line" id="updated"></p>
   </section>
 
   <section class="now">
@@ -975,7 +1047,8 @@ body.night .sw:not(.on)::before { color: rgba(220,235,255,.7); text-shadow: none
       <div class="legs" id="legs"></div>
       <div>
         <div class="lines" id="lines"></div>
-        <p class="sub">Live service from the MTA · <span class="edit">Choose your lines</span></p>
+        <p class="sub" id="mta-src">Live service from the MTA · <span class="edit" id="pick-lines" role="button" tabindex="0">Choose your lines</span></p>
+        <div class="linepick hidden" id="linepick"></div>
       </div>
     </div>
   </section>
@@ -1021,7 +1094,7 @@ body.night .sw:not(.on)::before { color: rgba(220,235,255,.7); text-shadow: none
       <h3>Air quality</h3>
       <div class="aq"><span class="orbdot"></span><div class="big" id="aq">32 <small>Good</small></div></div>
       <div class="scale" id="aq-scale" style="--at:11%"></div>
-      <p>Air is clean. A good day to be outside.</p>
+      <p id="aq-note">Air is clean. A good day to be outside.</p>
     </section>
     <section class="tile glass pane">
       <h3>Wind</h3>
@@ -1051,24 +1124,10 @@ body.night .sw:not(.on)::before { color: rgba(220,235,255,.7); text-shadow: none
 
   <section class="pane glass radar">
     <h2>Radar</h2>
-    <div class="map">
-      <svg viewBox="0 0 800 350" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-        <defs>
-          <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A9E2FA"/><stop offset="1" stop-color="#6CC3EE"/></linearGradient>
-          <linearGradient id="land" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E9F8D8"/><stop offset="1" stop-color="#CBEBAE"/></linearGradient>
-          <radialGradient id="rz1"><stop offset="0" stop-color="#FFD33C" stop-opacity=".85"/><stop offset=".35" stop-color="#7ED957" stop-opacity=".7"/><stop offset="1" stop-color="#39B8F5" stop-opacity="0"/></radialGradient>
-          <radialGradient id="rz2"><stop offset="0" stop-color="#7ED957" stop-opacity=".75"/><stop offset="1" stop-color="#39B8F5" stop-opacity="0"/></radialGradient>
-        </defs>
-        <rect width="800" height="350" fill="url(#sea)"/>
-        <path d="M0 0 H800 V120 C 700 140 640 150 560 170 C 500 185 470 200 430 196 C 400 192 380 175 360 182 C 330 192 300 230 250 240 C 190 252 120 250 60 280 C 30 295 10 320 0 330 Z" fill="url(#land)" stroke="#fff" stroke-width="2"/>
-        <path d="M380 205 C 460 200 560 185 660 165 C 720 152 770 150 800 150 V 178 C 760 182 700 192 640 205 C 560 222 470 232 395 228 Z" fill="url(#land)" stroke="#fff" stroke-width="2"/>
-        <g class="rz"><ellipse id="cell1" cx="250" cy="150" rx="170" ry="95" fill="url(#rz1)"/><ellipse cx="480" cy="110" rx="140" ry="70" fill="url(#rz2)"/><ellipse cx="120" cy="260" rx="110" ry="60" fill="url(#rz2)"/></g>
-        <g transform="translate(395 205)"><radialGradient id="pin" cx="50%" cy="115%" r="95%"><stop offset="0" stop-color="#DFFFC4"/><stop offset=".35" stop-color="#4FC22A"/><stop offset=".72" stop-color="#1F6E10"/><stop offset="1" stop-color="#0B3006"/></radialGradient><circle r="22" fill="rgba(79,194,42,.22)"><animate attributeName="r" values="14;26;14" dur="2.4s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;0;1" dur="2.4s" repeatCount="indefinite"/></circle><circle r="11" fill="url(#pin)" stroke="rgba(0,30,0,.7)"/><ellipse cy="-4.5" rx="7.5" ry="4.5" fill="rgba(255,255,255,.75)"/></g>
-        <text x="412" y="196" font-size="15" font-weight="800" fill="#0B3E66">Queens</text>
-      </svg>
-    </div>
-    <div class="scrub"><button class="orb-btn" aria-label="Play radar"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M4 2l10 6-10 6z" fill="#fff"/></svg></button>
-      <div class="track"><i></i><b></b></div><span id="radar-t">Now, 12:00 PM</span></div>
+    <div class="map" id="map"></div>
+    <div class="scrub"><button class="orb-btn" id="r-play" aria-label="Play radar"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M4 2l10 6-10 6z" fill="#fff"/></svg></button>
+      <div class="track" id="r-track"><i id="r-fill"></i><b id="r-knob"></b></div><span id="radar-t">Loading radar</span></div>
+    <p class="radar-note">Past 2 hours of radar from RainViewer · map © OpenStreetMap, CARTO</p>
   </section>
 </div>
 
@@ -1090,23 +1149,24 @@ body.night .sw:not(.on)::before { color: rgba(220,235,255,.7); text-shadow: none
   <section class="pane glass wet">
     <h2>Plan an outing</h2>
     <div class="plan-form">
-      <label class="field"><small>Where</small><b>Central Park, Manhattan</b></label>
-      <label class="field"><small>Day</small><b>Saturday</b></label>
-      <label class="field"><small>Time</small><b>3:00 PM</b></label>
-      <button class="go">Check</button>
+      <label class="field"><small>Where</small><input id="p-place" value="Central Park, New York" autocomplete="off"></label>
+      <label class="field"><small>Day</small><select id="p-day"></select></label>
+      <label class="field"><small>Time</small><select id="p-time"></select></label>
+      <button class="go" id="p-go">Check</button>
     </div>
-    <div class="result">
-      <span class="gorb" data-c="partly"><svg><use href="#i-partly"/></svg></span>
-      <div><div class="rt">46°</div><p>Partly sunny · 10% chance of rain · wind 8 mph<br>Sunset at 4:33 PM, so bring a layer for after.</p></div>
-      <div class="verdict">Good day for it</div>
+    <p class="plan-err hidden" id="p-err"></p>
+    <div class="result hidden" id="p-res">
+      <span class="gorb" id="p-orb" data-c="partly"><svg><use id="p-ico" href="#i-partly"/></svg></span>
+      <div><div class="rt" id="p-t"></div><p id="p-txt"></p></div>
+      <div class="verdict" id="p-v"></div>
     </div>
   </section>
   <section class="pane glass wet" style="margin-top:18px">
-    <h2>This day in Queens</h2>
+    <h2>This day in <span id="h-city">Queens</span></h2>
     <div class="history">
-      <div><small>Last year</small><b>44° / 31°</b><span>Cloudy, dry</span></div>
-      <div><small>Normal for Dec 21</small><b>42° / 30°</b><span>Today is a bit warmer</span></div>
-      <div><small>Records</small><b>63° / 8°</b><span>Warmest and coldest on file</span></div>
+      <div><small>Last year</small><b id="hs-ly">…</b><span id="hs-ly2">Loading</span></div>
+      <div><small id="hs-nl">Normal for this date</small><b id="hs-n">…</b><span id="hs-n2"></span></div>
+      <div><small>Records since 1990</small><b id="hs-r">…</b><span id="hs-r2"></span></div>
     </div>
   </section>
 </div>
@@ -1116,190 +1176,45 @@ body.night .sw:not(.on)::before { color: rgba(220,235,255,.7); text-shadow: none
     <section class="pane glass wet">
       <h2>Notifications</h2>
       <ul class="toggles">
-        <li><div><b>Rain starting soon</b><span>A heads-up 15 minutes before rain</span></div><i class="sw on"></i></li>
-        <li><div><b>Morning summary</b><span>The day's weather, outfit and commute</span></div><span class="chip">7:00 AM</span><i class="sw on"></i></li>
-        <li><div><b>Freezing or snow tonight</b><span>So you can plan the morning</span></div><i class="sw on"></i></li>
-        <li><div><b>Severe weather</b><span>Official warnings for your area</span></div><i class="sw on"></i></li>
-        <li><div><b>Transit delays</b><span>For the lines you ride</span></div><i class="sw"></i></li>
+        <li><div><b>Rain starting soon</b><span>A heads-up when rain is about to start</span></div><i class="sw on" data-k="rain"></i></li>
+        <li><div><b>Morning summary</b><span>Weather, outfit and commute when you open the app in the morning</span></div><i class="sw on" data-k="morning"></i></li>
+        <li><div><b>Freezing or snow tonight</b><span>So you can plan the morning</span></div><i class="sw on" data-k="freeze"></i></li>
+        <li><div><b>Severe weather</b><span>Official warnings for your area</span></div><i class="sw on" data-k="severe"></i></li>
+        <li><div><b>Transit delays</b><span>For the lines you ride</span></div><i class="sw" data-k="transit"></i></li>
       </ul>
     </section>
     <section class="pane glass wet">
       <h2>Sound</h2>
       <ul class="toggles">
-        <li><div><b>Music</b><span>Glass Sky here, Night Jazz on the TV view</span></div><i class="sw on"></i></li>
-        <li><div><b>Weather sounds</b><span>Soft rain, wind or birds to match outside</span></div><i class="sw"></i></li>
-        <li><div><b>Bubble pops</b><span>When you tap the bubbles</span></div><i class="sw on"></i></li>
+        <li><div><b>Music</b><span>Glass Sky here, Night Jazz on the TV view</span></div><i class="sw on" data-k="music"></i></li>
+        <li><div><b>Weather sounds</b><span>Soft rain or wind to match outside</span></div><i class="sw" data-k="wxsound"></i></li>
+        <li><div><b>Bubble pops</b><span>Tap the bubbles floating in the sky</span></div><i class="sw on" data-k="pops"></i></li>
       </ul>
       <h2 style="margin-top:16px">Health</h2>
       <ul class="toggles">
-        <li><div><b>Pollen</b><span id="pollen">Tree and grass pollen: none right now</span></div><i class="sw on"></i></li>
-        <li><div><b>Sunscreen reminders</b><span>When the UV index reaches 6</span></div><i class="sw on"></i></li>
+        <li><div><b>Pollen</b><span id="pollen">Tree and grass pollen: none right now</span></div><i class="sw on" data-k="pollen"></i></li>
+        <li><div><b>Sunscreen reminders</b><span>When the UV index reaches 6</span></div><i class="sw on" data-k="sunscreen"></i></li>
       </ul>
     </section>
   </div>
   <section class="pane glass wet" style="margin-top:18px">
     <h2>Share and widget</h2>
     <div class="share-row">
-      <div class="widget"><small>Queens</small><div class="wt" id="wg-t">41°</div><span class="gorb" data-c="partly" id="wg-o"><svg><use href="#i-partly"/></svg></span><p id="wg-p">Partly cloudy<br>H 45° · L 34°</p></div>
-      <div><p>Add the glass widget to your home screen once the app is installed, or send today's weather to someone as a picture.</p>
-        <button class="go" style="height:46px">Share today's weather</button></div>
+      <div class="widget" id="widget"><small id="wg-c">Queens</small><div class="wt" id="wg-t">41°</div><span class="gorb" data-c="partly" id="wg-o"><svg><use href="#i-partly"/></svg></span><p id="wg-p">Partly cloudy<br>H 45° · L 34°</p></div>
+      <div><p>Send today's weather to someone as a glossy picture. On a phone it opens the share sheet; on a computer it downloads the image.</p>
+        <button class="go" id="share" style="height:46px">Share today's weather</button></div>
     </div>
   </section>
 </div>
 </main>
+<div class="toasts" id="toasts" aria-live="polite"></div>
 <nav class="dock" aria-label="Music and views">
   <button id="music" aria-pressed="false" aria-label="Play music"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="3" fill="#fff"/><circle cx="17.5" cy="16" r="3" fill="#fff"/></svg></button>
   <a href="broadcast.html" aria-label="Switch to the broadcast view">TV</a>
 </nav>
 <script src="music.js"></script>
 
-<script>
-const q = new URLSearchParams(location.search), scene = q.get('scene');
-document.body.classList.add('hv-' + (q.get('hours') || 'c'));
-const night = scene === 'night-rain';
-if (scene === 'loading') {
-  document.body.classList.add('is-loading');
-  const L = document.querySelector('.loading');
-  [[8,40,0],[18,22,-2],[30,56,-4],[46,30,-1],[60,46,-3],[72,20,-5],[84,38,-2.5],[92,26,-.5]].forEach(([x,sz,d]) => {
-    const b = document.createElement('span'); b.className = 'rise';
-    b.style.cssText = `left:${x}vw;width:${sz}px;height:${sz}px;animation-delay:${d}s`; L.appendChild(b); });
-}
-const $ = id => document.getElementById(id);
-if (night) {
-  document.body.classList.add('night');
-  $('temp').textContent = '38°'; $('cond').textContent = 'Light rain';
-  $('feels').textContent = 'Feels like 31°'; $('hl').textContent = 'High 44°, low 36°';
-  $('now-icon').innerHTML = '<use href="#i-rain"/>';
-  $('pop').textContent = '80%'; $('hum').textContent = '91%'; $('fl').textContent = '31°'; $('wind').textContent = '9 mph NE';
-  $('arc-done').setAttribute('stroke-dasharray', '100 100');
-  $('arc-sun').innerHTML = '<use href="#i-moon"/>'; $('arc-sun').style.left = 'calc(50% - 20px)'; $('arc-sun').style.top = '6px';
-  $('daylen').textContent = 'Sun set 3 h ago · rises 7:17 AM';
-  $('uv-num').textContent = '0'; $('uv-dot').setAttribute('transform', 'translate(18 66)');
-  $('uv-note').textContent = 'None at night.';
-  $('rf-big').innerHTML = '0.18 <small>in so far</small>'; $('rf-note').textContent = 'About 0.1 in more before midnight.';
-  $('vis').innerHTML = '4 <small>mi</small>'; $('pres').textContent = 'Pressure 29.86 inHg, falling.';
-  $('dew').textContent = '35°'; $('dew-note').textContent = 'Damp and raw outside.';
-  $('w-note').textContent = 'From the northeast. Gusts to 21 mph.';
-  $('radar-t').textContent = 'Now, 7:48 PM';
-  document.querySelector('.hills g').innerHTML = '<path d="M0 200 C 300 140 620 160 900 210 S 1300 240 1440 180 V360 H0Z" fill="url(#hn)"/><path d="M0 200 C 300 140 620 160 900 210 S 1300 240 1440 180" fill="none" stroke="#7FD6FF" stroke-width="3" opacity=".35"/>';
-}
-
-var stops = [[20,[91,140,255]],[32,[57,184,245]],[42,[79,209,197]],[52,[126,217,87]],[64,[255,201,60]],[78,[255,138,60]]];
-// 24 hours: [label, icon, temp, chance of rain]
-const dayHours = [['Now','i-partly',41,0],['1 PM','i-partly',43,0],['2 PM','i-sun',45,0],['3 PM','i-sun',44,0],['4 PM','i-partly',42,0],['5 PM','i-moon',40,0],
-  ['6 PM','i-moon',38,0],['7 PM','i-moon',37,0],['8 PM','i-cloud',36,5],['9 PM','i-cloud',36,5],['10 PM','i-cloud',35,10],['11 PM','i-cloud',35,10],
-  ['12 AM','i-cloud',35,10],['1 AM','i-cloud',34,15],['2 AM','i-cloud',34,15],['3 AM','i-cloud',34,20],['4 AM','i-cloud',34,25],['5 AM','i-cloud',34,30],
-  ['6 AM','i-cloud',34,35],['7 AM','i-cloud',35,40],['8 AM','i-rain',36,55],['9 AM','i-rain',37,65],['10 AM','i-rain',38,70],['11 AM','i-rain',40,70]];
-const nightHours = [['Now','i-rain',38,80],['9 PM','i-rain',38,80],['10 PM','i-rain',37,60],['11 PM','i-cloud',37,35],['12 AM','i-cloud',36,20],['1 AM','i-moon',36,10],
-  ['2 AM','i-moon',35,5],['3 AM','i-moon',35,5],['4 AM','i-cloud',34,10],['5 AM','i-cloud',34,10],['6 AM','i-cloud',34,15],['7 AM','i-cloud',35,20],
-  ['8 AM','i-cloud',36,30],['9 AM','i-cloud',37,40],['10 AM','i-rain',38,55],['11 AM','i-rain',40,65],['12 PM','i-rain',42,70],['1 PM','i-rain',43,70],
-  ['2 PM','i-rain',44,65],['3 PM','i-rain',44,55],['4 PM','i-cloud',43,40],['5 PM','i-cloud',41,30],['6 PM','i-cloud',40,20],['7 PM','i-cloud',39,15]];
-$('hours').innerHTML = (night ? nightHours : dayHours).map(([t,i,v,p],k) =>
-  `<div data-c="${i.slice(2)}" style="--tc:${tcol(v)}" class="hour${k ? '' : ' now-h'}${t === '12 AM' ? ' daybreak' : ''}"><time>${t === '12 AM' ? 'Tue' : t}</time><div class="drop"><svg><use href="#${i}"/></svg></div><b>${v}°</b><span class="pp">${p >= 20 ? p + '%' : ''}</span></div>`).join('');
-
-// rain in the next 2 hours, in 15-minute steps (inches per hour)
-const rain = night ? [.12,.1,.09,.06,.04,.02,0,0] : [0,0,0,0,0,0,0,0];
-$('bars').innerHTML = rain.map(r => `<i class="${r ? '' : 'dry'}" style="height:${r ? Math.max(14, r / .14 * 100) : 4}%"></i>`).join('');
-$('rain-head').textContent = night ? 'Light rain, easing off around 9:20 PM' : 'Dry for the next 2 hours. Next rain: tomorrow around 8 AM.';
-if (!night) document.querySelector('.rainnow').classList.add('dry');
-
-// temperature → color, so a cold day reads cold and a warm one reads warm
-function tcol(t) {
-  if (t <= stops[0][0]) return `rgb(${stops[0][1]})`;
-  for (let k = 1; k < stops.length; k++) if (t <= stops[k][0]) {
-    const [a, ca] = stops[k-1], [b, cb] = stops[k], f = (t - a) / (b - a);
-    return `rgb(${ca.map((c, j) => Math.round(c + (cb[j] - c) * f))})`; }
-  return `rgb(${stops.at(-1)[1]})`;
-}
-const days = [['Today','i-partly',10,34,45],['Tue','i-rain',70,36,44],['Wed','i-rain',60,33,40],['Thu','i-cloud',20,29,38],['Fri','i-sun',0,27,41],['Sat','i-partly',10,31,46],['Sun','i-sun',0,35,50]];
-const lo = 25, hi = 52;
-$('days').innerHTML = days.map(([d,i,p,a,b]) =>
-  `<li><span class="d">${d}</span><span class="gorb" data-c="${i.slice(2)}"><svg><use href="#${i}"/></svg></span><span class="p">${p ? p + '%' : ''}</span><span class="lo">${a}°</span>
-   <span class="tube"><i style="left:${(a-lo)/(hi-lo)*100}%;right:${100-(b-lo)/(hi-lo)*100}%;--tg:linear-gradient(90deg, ${tcol(a)}, ${tcol(b)})"></i></span><span class="hi">${b}°</span></li>`).join('');
-
-// saved cities
-const cities = [['Queens', night ? 'i-rain' : 'i-partly', night ? 38 : 41, true], ['Miami','i-sun',79], ['Boston','i-cloud',35], ['Santo Domingo','i-partly',84]];
-$('cities').innerHTML = cities.map(([n,i,t,on]) => `<button class="city glass${on ? ' on' : ''}"><span class="gorb" data-c="${i.slice(2)}"><svg><use href="#${i}"/></svg></span>${n} <small>${t}°</small></button>`).join('')
-  + '<button class="city glass add" aria-label="Add a city">+</button>';
-
-// drag to scroll the hours
-const H = $('hours'); let down = false, sx = 0, sl = 0;
-H.addEventListener('pointerdown', e => { down = true; sx = e.clientX; sl = H.scrollLeft; });
-addEventListener('pointerup', () => down = false);
-H.addEventListener('pointermove', e => { if (down) H.scrollLeft = sl - (e.clientX - sx); });
-document.querySelectorAll('.scroll-hint button').forEach((b, k) => b.addEventListener('click', () => H.scrollBy({ left: (k ? 1 : -1) * 360, behavior: 'smooth' })));
-
-// tabs
-function showTab(t) {
-  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t));
-  document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.dataset.view === t));
-}
-document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
-if (q.get('tab')) showTab(q.get('tab'));
-
-if (night) {
-  $('br-wear').textContent = 'Rain jacket and a warm layer'; $('br-wear2').textContent = 'Raw and wet until about 11 PM';
-  $('br-umb').textContent = 'Umbrella until 11 PM'; $('br-umb2').textContent = 'Light rain, easing after 9 PM';
-  $('br-best').textContent = 'Best time out: after 11 PM'; $('br-best2').textContent = 'Dry, but chilly at 36°';
-  $('br-vs').textContent = '3° colder than last night'; $('br-vs2').textContent = 'Last night was 41° at this hour';
-  $('h-sum').textContent = 'Rain eases around 11 PM, dry overnight. More rain from mid-morning tomorrow.';
-  $('wg-t').textContent = '38°'; $('wg-p').innerHTML = 'Light rain<br>H 44° · L 36°';
-  document.querySelector('.widget').style.background = 'linear-gradient(180deg, #0B2E66, #1F5FA6 70%, #3C86C4)';
-  document.querySelector('.widget use').setAttribute('href', '#i-rain'); $('wg-o').dataset.c = 'rain';
-  $('daylen').innerHTML = 'Waning crescent moon';
-}
-
-// commute
-const legs = night
-  ? [['Left','8:00 AM','i-cloud','34°','Cloudy, dry'],['Back','6:00 PM','i-rain','39°','Light rain, bring the umbrella']]
-  : [['Leave','8:00 AM','i-rain','36°','Light rain starting'],['Back','6:00 PM','i-moon','38°','Dry, breezy']];
-$('legs').innerHTML = legs.map(([a,t,i,v,n]) => `<div class="leg"><div><small>${a}</small><strong>${t}</strong></div><span class="gorb" data-c="${i.slice(2)}"><svg><use href="#${i}"/></svg></span><div><strong>${n}</strong><div class="edit">Tomorrow</div></div><span class="t">${v}</span></div>`).join('');
-const lines = [['7','#B933AD','Good service',''],['E','#0039A6','Good service',''],['F','#FF6319','Delays','warn'],['M','#FF6319','Good service',''],['R','#FCCC0A','Good service','']];
-$('lines').innerHTML = lines.map(([n,c,st,w]) => `<div class="line"><span class="bullet" style="background:${c};${n === 'R' ? 'color:#222' : ''}">${n}</span><span>${n} train</span><span class="st ${w}">${st}</span></div>`).join('')
-  .replace(/<\/div><div class="line">/g, '</div><div class="line">');
-
-// hour-by-hour charts
-function drawCharts() {
-const n = HS.length, temps = HS.map(h => h[2]);
-const sized = (id, h) => { const el = $(id), w = el.getBoundingClientRect().width || 960; el.setAttribute('viewBox', `0 0 ${w} ${h}`); return w; };
-let W = sized('c-temp', 190), xs = k => 22 + k * (W - 44) / (n - 1);
-const tmin = Math.min(...temps) - 3, tmax = Math.max(...temps) + 3, ty = v => 170 - (v - tmin) / (tmax - tmin) * 135;
-let path = `M ${xs(0)} ${ty(temps[0])}`;
-for (let k = 1; k < n; k++) { const x0 = xs(k-1), x1 = xs(k), y0 = ty(temps[k-1]), y1 = ty(temps[k]); path += ` C ${(x0+x1)/2} ${y0} ${(x0+x1)/2} ${y1} ${x1} ${y1}`; }
-const tStops = temps.map((t,k) => `<stop offset="${k/(n-1)}" stop-color="${tcol(t)}"/>`).join('');
-const orbDefs = (id, a, b) => `<radialGradient id="${id}" cx="50%" cy="115%" r="95%"><stop offset="0" stop-color="${a}"/><stop offset=".35" stop-color="${b}"/><stop offset=".72" stop-color="#0B3E7A"/><stop offset="1" stop-color="#071C3C"/></radialGradient>`;
-const orbAt = (x, y, id, r = 8) => `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#${id})" stroke="rgba(0,20,50,.7)" stroke-width="1"/><ellipse cx="${x}" cy="${y - r * .42}" rx="${r * .68}" ry="${r * .42}" fill="rgba(255,255,255,.75)"/>`;
-$('c-temp').innerHTML = `<defs>${orbDefs('po', '#FFE9A0', '#3CB4F5')}<linearGradient id="tl" x1="0" x2="1">${tStops}</linearGradient>
-  <linearGradient id="ta" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
-  <path d="${path} L ${xs(n-1)} 190 L ${xs(0)} 190 Z" fill="url(#ta)"/>
-  <path d="${path}" fill="none" stroke="url(#tl)" stroke-width="6" stroke-linecap="round"/>
-  <path d="${path}" fill="none" stroke="#fff" stroke-width="1.6" stroke-opacity=".8" transform="translate(0 -2)"/>
-  ${temps.map((t,k) => k % (innerWidth < 760 ? 4 : 3) ? '' : `${orbAt(xs(k), ty(t), 'po', 9)}<text x="${xs(k)}" y="${ty(t) - 16}" text-anchor="middle" font-size="16" font-weight="800" fill="currentColor">${t}°</text>`).join('')}`;
-const narrow = innerWidth < 760, step = narrow ? 6 : 3;
-const ax = HS.filter((h,k) => k % step === 0).map(h => `<span>${h[0]}</span>`).join('');
-['axis','axis2','axis3'].forEach(i => $(i).innerHTML = ax);
-W = sized('c-rain', 120); xs = k => 14 + k * (W - 28) / (n - 1);
-const bw = Math.max(6, (W - 28) / n * .62);
-$('c-rain').innerHTML = `<defs><linearGradient id="rbar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C9F2FF"/><stop offset=".5" stop-color="#6FD6FF"/><stop offset=".5" stop-color="#1A8BD8"/><stop offset="1" stop-color="#0E6FB8"/></linearGradient></defs>` +
-  HS.map((h,k) => { const v = h[3], bh = Math.max(3, v / 100 * 96); return `<rect x="${xs(k) - bw/2}" y="${116 - bh}" width="${bw}" height="${bh}" rx="${bw/2.5}" fill="${v ? 'url(#rbar)' : 'rgba(255,255,255,.5)'}"/>`; }).join('') +
-  (() => { const m = HS.reduce((a,h,k) => h[3] > HS[a][3] ? k : a, 0); return `<text x="${xs(m)}" y="${116 - HS[m][3] / 100 * 96 - 8}" text-anchor="middle" font-size="14" font-weight="800" fill="currentColor">${HS[m][3]}%</text>`; })();
-W = sized('c-wind', 120); xs = k => 14 + k * (W - 28) / (n - 1);
-const wind = HS.map((h,k) => 7 + Math.round(5 * Math.sin(k / 4) + (k > 16 ? 8 : 0)));
-let wp = `M ${xs(0)} ${112 - wind[0] * 4}`; for (let k = 1; k < n; k++) { const x0 = xs(k-1), x1 = xs(k); wp += ` C ${(x0+x1)/2} ${112 - wind[k-1]*4} ${(x0+x1)/2} ${112 - wind[k]*4} ${x1} ${112 - wind[k]*4}`; }
-$('c-wind').innerHTML = `<defs>${orbDefs('pw', '#DFFFC4', '#4FC22A')}</defs><path d="${wp}" fill="none" stroke="#5CC22E" stroke-width="5" stroke-linecap="round"/>` +
-  wind.map((w,k) => k % step ? '' : `${orbAt(xs(k), 112 - w*4, 'pw', 7)}<text x="${xs(k)}" y="${100 - w * 4}" text-anchor="middle" font-size="14" font-weight="800" fill="currentColor">${w}</text>`).join('') +
-  `<text x="${W - 4}" y="12" text-anchor="end" font-size="13" font-weight="700" fill="currentColor" opacity=".6">mph</text>`;
-}
-const HS = night ? nightHours : dayHours;
-const dp = ['Today','Tue','Wed','Thu','Fri','Sat','Sun'];
-$('daypick').innerHTML = dp.map((d,k) => `<button class="${k ? '' : 'on'}">${d}</button>`).join('');
-document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => b.dataset.tab === 'hourly' && requestAnimationFrame(drawCharts)));
-if (q.get('tab') === 'hourly') requestAnimationFrame(drawCharts);
-addEventListener('resize', () => document.querySelector('[data-view=hourly]').classList.contains('on') && drawCharts());
-
-$('music').addEventListener('click', e => { const on = !AeroMusic.playing; on ? AeroMusic.play('aero') : AeroMusic.stop(); e.currentTarget.setAttribute('aria-pressed', on); });
-document.querySelectorAll('.sw').forEach(w => { w.setAttribute('role', 'switch'); w.tabIndex = 0; w.addEventListener('click', () => w.classList.toggle('on')); });
-document.querySelectorAll('.wet').forEach(w => w.insertAdjacentHTML('beforeend', '<i class="trickle" aria-hidden="true"></i>'));
-</script>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="app.js"></script>
 </body>
 </html>

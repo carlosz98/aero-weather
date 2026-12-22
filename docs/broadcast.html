@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Aero Weather — broadcast mockup</title>
+<title>AERO WX · Local Forecast</title>
 <link rel="stylesheet" href="fonts/vt323/index.css">
 <style>
 /* Broadcast view, inspired by the late-'80s/'90s local forecast loops:
@@ -14,56 +14,60 @@
   --panel: #1B37A8;      --panel-dark: #0E1F6E;
   --yellow: #F4E14A;
   --white: #F2F4FF;
-  --shadow: .32vh .32vh 0 #000;
+  --u: min(1vh, .62vw);          /* one unit that fits any screen shape */
+  --side: max(4vw, calc((100vw - 165vh) / 2));   /* keeps content from over-stretching on very wide screens */
+  --shadow: calc(var(--u) * .32) calc(var(--u) * .32) 0 #000;
   --font: 'VT323', ui-monospace, monospace;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
-body { font-family: var(--font); color: var(--white); background: #04030F; display: grid; place-items: center; overflow: hidden; text-transform: uppercase; }
-.screen { position: relative; width: min(100vw, 133.33vh); aspect-ratio: 4 / 3; overflow: hidden;
+body { font-family: var(--font); color: var(--white); background: #04030F; overflow: hidden; text-transform: uppercase; cursor: default; }
+body.idle { cursor: none; }
+.screen { position: fixed; inset: 0; overflow: hidden;
   background: linear-gradient(180deg, var(--frame-top) 0%, #3E2690 20%, #9C4A5A 62%, var(--frame-bot) 100%); }
 .screen::after { content: ''; position: absolute; inset: 0; pointer-events: none;
   background: repeating-linear-gradient(0deg, rgba(0,0,0,.14) 0 1px, transparent 1px 3px), radial-gradient(ellipse at center, transparent 62%, rgba(0,0,0,.45) 100%); }
-.top { position: absolute; left: 4%; right: 4%; top: 3.5%; height: 12%; display: flex; align-items: center; gap: 2.2%; }
-.logo { height: 100%; aspect-ratio: 1; display: grid; place-items: center; text-align: center; line-height: .82; font-size: 3.8vh;
-  background: linear-gradient(180deg, #2E62E6, #12318F); border: .35vh solid #fff; box-shadow: var(--shadow); text-shadow: var(--shadow); }
-.title { flex: 1; font-size: 6.2vh; color: var(--yellow); line-height: .95; text-shadow: var(--shadow); text-transform: none; }
-.title small { display: block; font-size: 4.2vh; color: var(--yellow); text-transform: none; }
-.clock { text-align: right; font-size: 4.3vh; line-height: 1; text-shadow: var(--shadow); }
-.panel { position: absolute; left: 6%; right: 6%; top: 19%; bottom: 15%;
+.top { position: absolute; left: var(--side); right: var(--side); top: 3.5%; height: 12%; display: flex; align-items: center; gap: 2.2%; }
+.logo { height: 100%; aspect-ratio: 1; display: grid; place-items: center; text-align: center; line-height: .82; font-size: calc(var(--u) * 3.8);
+  background: linear-gradient(180deg, #2E62E6, #12318F); border: calc(var(--u) * .35) solid #fff; box-shadow: var(--shadow); text-shadow: var(--shadow); }
+.title { flex: 1; font-size: calc(var(--u) * 6.2); color: var(--yellow); line-height: .95; text-shadow: var(--shadow); text-transform: none; }
+.title small { display: block; font-size: calc(var(--u) * 4.2); color: var(--yellow); text-transform: none; }
+.clock { text-align: right; font-size: calc(var(--u) * 4.3); line-height: 1; text-shadow: var(--shadow); }
+.panel { position: absolute; left: calc(var(--side) + 2vw); right: calc(var(--side) + 2vw); top: 19%; bottom: 15.5%;
   background: linear-gradient(180deg, var(--panel) 0%, #1A33A0 60%, var(--panel-dark) 100%);
-  border: .35vh solid #5E7BF2; box-shadow: .8vh .8vh 0 rgba(0,0,0,.4), inset 0 0 0 .35vh #0A1A5C; }
+  border: calc(var(--u) * .35) solid #5E7BF2; box-shadow: calc(var(--u) * .8) calc(var(--u) * .8) 0 rgba(0,0,0,.4), inset 0 0 0 calc(var(--u) * .35) #0A1A5C; }
 .page { display: none; position: absolute; inset: 0; padding: 4% 5%; }
 .page.on { display: block; }
-.words { margin: 0; font-size: 6.2vh; line-height: 1.12; text-shadow: var(--shadow); letter-spacing: .02em; }
+.words { margin: 0; font-size: calc(var(--u) * 6.2); line-height: 1.12; text-shadow: var(--shadow); letter-spacing: .02em; }
 .ext { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3%; height: 100%; }
 .day { display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 4% 0 6%;
-  background: linear-gradient(180deg, #3D63E0, #1A3196); border: .3vh solid #8FA6FF; text-shadow: var(--shadow); }
-.day h3 { margin: 0; font-weight: 400; font-size: 6vh; color: var(--yellow); }
+  background: linear-gradient(180deg, #3D63E0, #1A3196); border: calc(var(--u) * .3) solid #8FA6FF; text-shadow: var(--shadow); }
+.day h3 { margin: 0; font-weight: 400; font-size: calc(var(--u) * 6); color: var(--yellow); }
 .day svg { width: 46%; aspect-ratio: 1; }
-.day p { margin: 0; font-size: 4.2vh; text-align: center; line-height: 1; min-height: 2em; text-transform: none; }
+.day p { margin: 0; font-size: calc(var(--u) * 4.2); text-align: center; line-height: 1; min-height: 2em; text-transform: none; }
 .lohi { display: grid; grid-template-columns: 1fr 1fr; width: 80%; text-align: center; }
-.lohi span { color: var(--yellow); font-size: 4.4vh; }
-.lohi b { font-weight: 400; font-size: 7.4vh; line-height: 1; }
-.obs { width: 100%; border-collapse: collapse; font-size: 5vh; text-shadow: var(--shadow); }
-.obs th { font-weight: 400; color: var(--yellow); text-align: left; font-size: 4vh; padding-bottom: 1.2vh; }
-.obs td { padding: .2vh 0; }
+.lohi span { color: var(--yellow); font-size: calc(var(--u) * 4.4); }
+.lohi b { font-weight: 400; font-size: calc(var(--u) * 7.4); line-height: 1; }
+.obs { width: 100%; border-collapse: collapse; font-size: calc(var(--u) * 5); text-shadow: var(--shadow); }
+.obs th { font-weight: 400; color: var(--yellow); text-align: left; font-size: calc(var(--u) * 4); padding-bottom: calc(var(--u) * 1.2); }
+.obs td { padding: calc(var(--u) * .2) 0; }
 .obs .n { text-align: right; padding-right: 4%; }
-.foot { position: absolute; left: 5%; right: 5%; bottom: 4%; display: flex; justify-content: space-between; font-size: 4.4vh; text-shadow: var(--shadow); }
+.foot { position: absolute; left: 5%; right: 5%; bottom: 4%; display: flex; justify-content: space-between; font-size: calc(var(--u) * 4.4); text-shadow: var(--shadow); }
 /* travel / regional forecast: yellow city names, small icon, low and high */
 .travel { width: 100%; border-collapse: collapse; text-shadow: var(--shadow); text-transform: none; }
-.travel th { font-weight: 400; color: var(--white); font-size: 3.6vh; text-align: right; text-transform: uppercase; }
-.travel td { font-size: 6vh; padding: .4vh 0; }
+.travel th { font-weight: 400; color: var(--white); font-size: calc(var(--u) * 3.6); text-align: right; text-transform: uppercase; }
+.travel td { font-size: calc(var(--u) * 6); padding: calc(var(--u) * .4) 0; }
 .travel .city { color: var(--yellow); }
-.travel svg { width: 6.5vh; height: 6.5vh; vertical-align: middle; }
+.travel svg { width: calc(var(--u) * 6.5); height: calc(var(--u) * 6.5); vertical-align: middle; }
 .travel .ic { text-align: center; }
 .travel .n { text-align: right; width: 12%; }
 .crawl { position: absolute; left: 0; right: 0; bottom: 3%; height: 8.5%; display: flex; align-items: center; overflow: hidden;
-  background: linear-gradient(180deg, #16105A, #0A0730); border-top: .35vh solid #8FA6FF; border-bottom: .35vh solid #8FA6FF; }
-.crawl p { margin: 0; white-space: nowrap; font-size: 4.8vh; padding-left: 4%; text-shadow: var(--shadow); animation: crawl 30s linear infinite; }
-@keyframes crawl { from { transform: translateX(40%); } to { transform: translateX(-100%); } }
-.crawl .note { position: absolute; right: 0; height: 100%; padding: 0 1.6vh; background: #0A0730; font-size: 3.6vh; color: #C9D3FF; display: flex; align-items: center; gap: .7vh; }
-.crawl .note i { width: .9vh; height: 2.4vh; background: var(--yellow); display: inline-block; animation: eq .9s ease-in-out infinite; }
+  background: linear-gradient(180deg, #16105A, #0A0730); border-top: calc(var(--u) * .35) solid #8FA6FF; border-bottom: calc(var(--u) * .35) solid #8FA6FF; }
+.crawl .lane { position: absolute; left: 0; top: 0; bottom: 0; right: calc(var(--u) * 26); overflow: hidden; display: flex; align-items: center; }
+.crawl p { margin: 0; white-space: nowrap; font-size: calc(var(--u) * 4.8); text-shadow: var(--shadow); padding-left: 100%; animation: crawl var(--dur, 40s) linear infinite; }
+@keyframes crawl { to { transform: translateX(-100%); } }
+.crawl .note { position: absolute; right: 0; height: 100%; width: calc(var(--u) * 26); justify-content: center; border-left: calc(var(--u) * .35) solid #8FA6FF; padding: 0 calc(var(--u) * 1.6); background: #0A0730; font-size: calc(var(--u) * 3.6); color: #C9D3FF; display: flex; align-items: center; gap: calc(var(--u) * .7); }
+.crawl .note i { width: calc(var(--u) * .9); height: calc(var(--u) * 2.4); background: var(--yellow); display: inline-block; animation: eq .9s ease-in-out infinite; }
 .crawl .note i:nth-child(2) { animation-delay: -.3s; } .crawl .note i:nth-child(3) { animation-delay: -.6s; }
 @keyframes eq { 50% { transform: scaleY(.35); } }
 @media (prefers-reduced-motion: reduce) { .crawl p, .crawl .note i { animation: none; } }
@@ -75,29 +79,35 @@ body { font-family: var(--font); color: var(--white); background: #04030F; displ
    on top add heavy scanlines, the phosphor dot mask, snow, a rolling
    hum bar, flicker and dark rounded corners. ?crt=0 turns it all off. */
 .tube { position: absolute; inset: 0; filter: url(#crt) saturate(1.25) contrast(1.06); animation: jitter 7s steps(1) infinite; }
-@keyframes jitter { 0%, 100% { transform: none; } 31% { transform: translateX(.12vh); } 32% { transform: none; } 77% { transform: translateX(-.18vh) skewX(-.3deg); } 78% { transform: none; } }
+@keyframes jitter { 0%, 100% { transform: none; } 31% { transform: translateX(calc(var(--u) * .12)); } 32% { transform: none; } 77% { transform: translateX(calc(var(--u) * -.18)) skewX(-.3deg); } 78% { transform: none; } }
 .screen::after { z-index: 5;
   background:
-    repeating-linear-gradient(0deg, rgba(0,0,0,.32) 0 .17vh, transparent .17vh .42vh),
+    repeating-linear-gradient(0deg, rgba(0,0,0,.32) 0 calc(var(--u) * .17), transparent calc(var(--u) * .17) calc(var(--u) * .42)),
     radial-gradient(ellipse 75% 70% at center, transparent 55%, rgba(0,0,0,.55) 90%, rgba(0,0,0,.85) 100%); }
 .mask, .snow, .hum { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
-.mask { background: repeating-linear-gradient(90deg, rgba(255,40,40,.07) 0 .14vh, rgba(40,255,90,.07) .14vh .28vh, rgba(60,90,255,.07) .28vh .42vh); mix-blend-mode: screen; }
+.mask { background: repeating-linear-gradient(90deg, rgba(255,40,40,.07) 0 calc(var(--u) * .14), rgba(40,255,90,.07) calc(var(--u) * .14) calc(var(--u) * .28), rgba(60,90,255,.07) calc(var(--u) * .28) calc(var(--u) * .42)); mix-blend-mode: screen; }
 .snow { opacity: .13; mix-blend-mode: overlay; background-size: 256px 256px; animation: snow .4s steps(5) infinite; }
 @keyframes snow { 20% { background-position: -77px 41px; } 40% { background-position: 133px -90px; } 60% { background-position: -21px 177px; } 80% { background-position: 61px -13px; } }
 .hum { background: linear-gradient(180deg, transparent 0%, rgba(255,255,255,.06) 45%, rgba(255,255,255,.1) 50%, rgba(255,255,255,.06) 55%, transparent 100%);
   height: 22%; inset: auto 0 auto 0; top: -25%; animation: hum 9s linear infinite; }
 @keyframes hum { to { top: 105%; } }
-.screen { border-radius: 2.2vh / 2.6vh; animation: flicker 4s steps(1) infinite; }
+.screen { border-radius: calc(var(--u) * 2.2) / calc(var(--u) * 2.6); animation: flicker 4s steps(1) infinite; }
 @keyframes flicker { 0%, 100% { filter: brightness(1); } 17% { filter: brightness(.96); } 18% { filter: brightness(1.03); } 52% { filter: brightness(.98); } 86% { filter: brightness(1.02); } }
 body.nocrt .tube { filter: none; animation: none; } body.nocrt .mask, body.nocrt .snow, body.nocrt .hum { display: none; }
 body.nocrt .screen { border-radius: 0; animation: none; }
 @media (prefers-reduced-motion: reduce) { .tube, .snow, .hum, .screen { animation: none; } }
 /* controls, outside the TV picture */
-.dock { position: fixed; right: 16px; bottom: 16px; z-index: 30; display: flex; gap: 10px; font-family: var(--font); }
+.dock { position: fixed; right: var(--side); bottom: 14.5%; z-index: 30; display: flex; gap: 10px; font-family: var(--font); transition: opacity .4s; }
+body.idle .dock { opacity: 0; pointer-events: none; }
 .dock button, .dock a { height: 44px; padding: 0 16px; border: 3px solid #fff; background: #1A33A0; color: #FFE14D; font: inherit; font-size: 1.5rem; cursor: pointer; text-decoration: none;
   display: grid; place-items: center; box-shadow: 4px 4px 0 rgba(0,0,0,.5); text-shadow: 2px 2px 0 #000; }
 .dock button[aria-pressed="true"] { background: #FFE14D; color: #12207A; text-shadow: none; }
 .page { transition: none; }
+.words { font-size: var(--fit, calc(var(--u) * 6.2)); }
+.obs th, .obs td { white-space: nowrap; }
+.obs td:first-child { max-width: 40%; overflow: hidden; text-overflow: ellipsis; }
+.travel td.city { white-space: nowrap; }
+.err { color: var(--yellow); }
 </style>
 </head>
 <body>
@@ -108,17 +118,20 @@ body.nocrt .screen { border-radius: 0; animation: none; }
     <symbol id="b-sun" viewBox="0 0 64 64"><g stroke="#FFC21A" stroke-width="5" stroke-linecap="round"><path d="M32 3v8M32 53v8M3 32h8M53 32h8M11 11l6 6M47 47l6 6M11 53l6-6M47 17l6-6"/></g><circle cx="32" cy="32" r="14" fill="url(#s)" stroke="#000" stroke-width="2"/></symbol>
     <symbol id="b-partly" viewBox="0 0 64 64"><g stroke="#FFC21A" stroke-width="4" stroke-linecap="round"><path d="M38 4v6M58 24h-6M52 10l-4 4M24 10l4 4"/></g><circle cx="38" cy="24" r="11" fill="url(#s)" stroke="#000" stroke-width="2"/><path d="M8 52h34a10 10 0 0 0 0-20 13 13 0 0 0-25-2 11 11 0 0 0-9 22z" fill="url(#c)" stroke="#000" stroke-width="2"/></symbol>
     <symbol id="b-rain" viewBox="0 0 64 64"><path d="M10 38h38a10 10 0 0 0 0-20 14 14 0 0 0-27-2 11 11 0 0 0-11 22z" fill="url(#c)" stroke="#000" stroke-width="2"/><path d="M18 43l-4 11M30 43l-4 11M42 43l-4 11" stroke="#3FA9FF" stroke-width="4" stroke-linecap="round"/></symbol>
+    <symbol id="b-snow" viewBox="0 0 64 64"><path d="M10 36h38a10 10 0 0 0 0-20 14 14 0 0 0-27-2 11 11 0 0 0-11 22z" fill="url(#c)" stroke="#000" stroke-width="2"/><g fill="#fff" stroke="#000" stroke-width="1.5"><circle cx="18" cy="48" r="3.5"/><circle cx="31" cy="54" r="3.5"/><circle cx="44" cy="48" r="3.5"/></g></symbol>
+    <symbol id="b-moon" viewBox="0 0 64 64"><path d="M40 8a24 24 0 1 0 16 38A20 20 0 0 1 40 8z" fill="#F4F0C8" stroke="#000" stroke-width="2"/></symbol>
+    <symbol id="b-storm" viewBox="0 0 64 64"><path d="M10 36h38a10 10 0 0 0 0-20 14 14 0 0 0-27-2 11 11 0 0 0-11 22z" fill="url(#c)" stroke="#000" stroke-width="2"/><path d="M30 38l-6 12h7l-4 11 12-15h-7l4-8z" fill="#FFC21A" stroke="#000" stroke-width="1.5"/></symbol>
     <symbol id="b-cloud" viewBox="0 0 64 64"><path d="M8 46h40a12 12 0 0 0 0-24 16 16 0 0 0-30-2 13 13 0 0 0-10 26z" fill="url(#c)" stroke="#000" stroke-width="2"/></symbol>
     <filter id="crt" x="-2%" y="-2%" width="104%" height="104%" color-interpolation-filters="sRGB">
-      <feGaussianBlur in="SourceGraphic" stdDeviation="2.6 1.0" result="soft"/>
+      <feGaussianBlur id="crt-blur" in="SourceGraphic" stdDeviation="2.6 1.0" result="soft"/>
       <feColorMatrix in="soft" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="r"/>
-      <feOffset in="r" dx="3" result="r2"/>
+      <feOffset id="crt-r" in="r" dx="3" result="r2"/>
       <feColorMatrix in="soft" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="g"/>
       <feColorMatrix in="soft" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="b"/>
-      <feOffset in="b" dx="-3" result="b2"/>
+      <feOffset id="crt-b" in="b" dx="-3" result="b2"/>
       <feBlend in="r2" in2="g" mode="screen" result="rg"/>
       <feBlend in="rg" in2="b2" mode="screen" result="rgb"/>
-      <feGaussianBlur in="rgb" stdDeviation="9 4" result="glow"/>
+      <feGaussianBlur id="crt-glow" in="rgb" stdDeviation="9 4" result="glow"/>
       <feComponentTransfer in="glow" result="glow2"><feFuncR type="linear" slope=".6"/><feFuncG type="linear" slope=".6"/><feFuncB type="linear" slope=".6"/></feComponentTransfer>
       <feBlend in="rgb" in2="glow2" mode="screen"/>
     </filter>
@@ -133,71 +146,29 @@ body.nocrt .screen { border-radius: 0; animation: none; }
   </header>
   <div class="panel">
     <section class="page" id="p-text">
-      <p class="words">Tonight...Light rain this evening, tapering off after midnight. Low near 34. Wind northeast 5 to 10 mph. Chance of precipitation 80 percent.</p>
+      <p class="words" id="words">Getting the latest forecast...</p>
     </section>
     <section class="page" id="p-ext">
-      <div class="ext">
-        <div class="day"><h3>Tue</h3><svg><use href="#b-rain"/></svg><p>Rain<br>Likely</p><div class="lohi"><span>Lo</span><span>Hi</span><b>36</b><b>44</b></div></div>
-        <div class="day"><h3>Wed</h3><svg><use href="#b-cloud"/></svg><p>Mostly<br>Cloudy</p><div class="lohi"><span>Lo</span><span>Hi</span><b>33</b><b>40</b></div></div>
-        <div class="day"><h3>Thu</h3><svg><use href="#b-sun"/></svg><p>Sunny</p><div class="lohi"><span>Lo</span><span>Hi</span><b>27</b><b>41</b></div></div>
-      </div>
+      <div class="ext" id="ext"></div>
     </section>
     <section class="page" id="p-obs">
-      <table class="obs">
-        <tr><th>Location</th><th class="n">°F</th><th>Weather</th><th>Wind</th></tr>
-        <tr><td>LaGuardia</td><td class="n">38</td><td>Lt Rain</td><td>NE 9</td></tr>
-        <tr><td>JFK Airport</td><td class="n">39</td><td>Lt Rain</td><td>NE 12</td></tr>
-        <tr><td>Central Park</td><td class="n">38</td><td>Rain</td><td>NE 7</td></tr>
-        <tr><td>Newark</td><td class="n">37</td><td>Cloudy</td><td>N 8</td></tr>
-        <tr><td>White Plains</td><td class="n">35</td><td>Drizzle</td><td>N 6</td></tr>
-        <tr><td>Islip</td><td class="n">40</td><td>Cloudy</td><td>E 10</td></tr>
-      </table>
-      <div class="foot"><span>Barometric Pressure: 29.92 in.</span><span>Humidity: 91%</span></div>
+      <table class="obs" id="obs"></table>
+      <div class="foot"><span id="baro"></span><span id="humid"></span></div>
     </section>
     <section class="page" id="p-travel">
-      <table class="travel">
-        <tr><th></th><th></th><th class="n">Low</th><th class="n">High</th></tr>
-        <tr><td class="city">New York</td><td class="ic"><svg><use href="#b-rain"/></svg></td><td class="n">36</td><td class="n">44</td></tr>
-        <tr><td class="city">Boston</td><td class="ic"><svg><use href="#b-cloud"/></svg></td><td class="n">31</td><td class="n">39</td></tr>
-        <tr><td class="city">Philadelphia</td><td class="ic"><svg><use href="#b-rain"/></svg></td><td class="n">37</td><td class="n">46</td></tr>
-        <tr><td class="city">Washington</td><td class="ic"><svg><use href="#b-partly"/></svg></td><td class="n">39</td><td class="n">50</td></tr>
-        <tr><td class="city">Miami</td><td class="ic"><svg><use href="#b-sun"/></svg></td><td class="n">68</td><td class="n">79</td></tr>
-      </table>
-      <div class="foot"><span>Temp: 38°F</span><span></span></div>
+      <table class="travel" id="travel"></table>
+      <div class="foot"><span id="tnow"></span><span></span></div>
     </section>
   </div>
   <div class="crawl">
-    <p>Conditions at Queens: Light rain, 38°F, humidity 91%, wind NE 9 mph. Tomorrow: rain likely, mainly after 1 PM, high 44...</p>
+    <div class="lane"><p id="crawl">Getting the latest conditions...</p></div>
     <span class="note"><i></i><i></i><i></i>&nbsp;Night jazz</span>
   </div>
 </div>
 <div class="mask"></div><div class="snow"></div><div class="hum"></div>
 </div>
-<nav class="dock"><button id="music" aria-pressed="false">♪ MUSIC</button><a href="index.html">AERO VIEW</a></nav>
+<nav class="dock"><button id="music" aria-pressed="false">♪ MUSIC</button><button id="fs" aria-pressed="false">⛶ FULL SCREEN</button><a href="index.html">AERO VIEW</a></nav>
 <script src="music.js"></script>
-<script>
-const fixed = new URLSearchParams(location.search).get('page');
-let page = fixed || 'text';
-const titles = { text: ['Local Forecast', 'Queens, NY'], ext: ['Extended Forecast', 'Queens, NY'], obs: ['Latest Observations', 'New York Area'], travel: ['Travel Forecast', 'For Tuesday'] };
-function show(pg) {
-  document.querySelectorAll('.page').forEach(p => p.classList.toggle('on', p.id === 'p-' + pg));
-  document.querySelector('#title span').textContent = titles[pg][0];
-  document.getElementById('sub').textContent = titles[pg][1];
-}
-show(page);
-// like the real loop: each page holds for a few seconds, then the next one cuts in
-const clock = () => { const d = new Date();
-  document.getElementById('clock').innerHTML = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit' }) + '<br>' +
-    d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }).replace(',', '').toUpperCase(); };
-if (!fixed) { clock(); setInterval(clock, 1000); }
-const order = ['text', 'ext', 'obs', 'travel'];
-if (!fixed) setInterval(() => show(page = order[(order.indexOf(page) + 1) % order.length]), 8000);
-document.getElementById('music').addEventListener('click', e => { const on = !AeroMusic.playing; on ? AeroMusic.play('broadcast') : AeroMusic.stop(); e.currentTarget.setAttribute('aria-pressed', on); });
-if (new URLSearchParams(location.search).get('crt') === '0') document.body.classList.add('nocrt');
-// one tile of TV snow, drawn once and shuffled around by CSS
-const nc = document.createElement('canvas'); nc.width = nc.height = 256; const nx = nc.getContext('2d'), im = nx.createImageData(256, 256);
-for (let i = 0; i < im.data.length; i += 4) { const v = Math.random() * 255; im.data[i] = im.data[i+1] = im.data[i+2] = v; im.data[i+3] = 255; }
-nx.putImageData(im, 0, 0); document.querySelector('.snow').style.backgroundImage = `url(${nc.toDataURL()})`;
-</script>
+<script src="broadcast.js"></script>
 </body>
 </html>
