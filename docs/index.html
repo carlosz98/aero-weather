@@ -870,6 +870,27 @@ body.overcast .sun, body.overcast .flare { opacity: .35; }
 .bubble.pop { animation: pop .35s ease-out forwards !important; }
 @keyframes pop { 60% { transform: scale(1.35); opacity: .6; } 100% { transform: scale(1.6); opacity: 0; } }
 .sky { pointer-events: none; } .sky .bubble { pointer-events: auto; }
+
+/* ══ mobile fixes ══════════════════════════════════════════════════ */
+/* hour temperatures stay dark on their light capsules, day or night */
+.hv-c .hour:not(.now-h) b { color: #0B3E66 !important; text-shadow: none; }
+/* soften the map tiles a touch so they sit in the glass */
+.radar .leaflet-tile-pane { filter: saturate(.85) brightness(1.03); }
+.radar .no-rain { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); z-index: 600; padding: 5px 14px; border-radius: 99px; font-size: .85rem; font-weight: 800;
+  color: #0B3E66; background: linear-gradient(180deg, #fff, #EAF6FD 50%, #D6EEFB 51%, #EAF6FD); border: 1px solid rgba(60,127,177,.45); pointer-events: none; }
+@media (max-width: 760px) {
+  /* commute legs: time on top, weather underneath, temperature on the right */
+  .leg { grid-template-columns: auto 1fr auto; grid-template-areas: "time time temp" "orb note temp"; row-gap: 8px; column-gap: 10px; padding: 12px; }
+  .leg > div:first-child { grid-area: time; display: flex; align-items: center; gap: 10px; }
+  .leg > div:first-child small { font-size: .85rem; }
+  .leg > .gorb { grid-area: orb; width: 38px; height: 38px; }
+  .leg > div:nth-of-type(2) { grid-area: note; }
+  .leg > .t { grid-area: temp; align-self: center; font-size: 1.5rem; }
+  .leg input[type=time] { width: 7.6rem; font-size: 1rem; }
+  .commute { gap: 16px; }
+  .line { font-size: .95rem; } .line .st { font-size: .8rem; padding: 2px 9px; }
+  .radar .map { aspect-ratio: 1 / 1; }
+}
 @media (max-width: 760px) { .tile .torb, .compass { width: 40px !important; height: 40px !important; right: 10px !important; top: 10px !important; } .tile .torb svg { width: 22px; height: 22px; } .tile h3 { padding-right: 44px; } .radar .leaflet-control-attribution { font-size: 9px; }
   .tabs { justify-content: stretch; } .tabs button { flex: 1; padding: 9px 4px; }
   .dock { right: 12px; bottom: 12px; } .dock button, .dock a { width: 46px; height: 46px; } }
@@ -1002,15 +1023,15 @@ body.overcast .sun, body.overcast .flare { opacity: .35; }
   </div>
 
   <section class="place">
-    <h1 id="city">queens</h1>
-    <p id="region">New York, United States</p>
+    <h1 id="city"></h1>
+    <p id="region"></p>
     <p class="status-line" id="updated"></p>
   </section>
 
   <section class="now">
-    <div class="temp" id="temp">41°</div>
+    <div class="temp" id="temp">–</div>
     <svg class="orb" id="now-icon"><use href="#i-partly"/></svg>
-    <div class="cond"><strong id="cond">Partly cloudy</strong><span id="feels">Feels like 36°</span><span id="hl">High 45°, low 34°</span></div>
+    <div class="cond"><strong id="cond"></strong><span id="feels"></span><span id="hl"></span></div>
   </section>
 
   <div class="tabs glass" role="tablist">
@@ -1022,10 +1043,10 @@ body.overcast .sun, body.overcast .flare { opacity: .35; }
 
 <div class="view on" data-view="today">
   <section class="brief glass pane">
-    <div><span class="bico"><svg><use href="#b-coat"/></svg></span><p style="margin:0"><b id="br-wear">Warm coat and gloves</b><span id="br-wear2">Windy and cold after dark</span></p></div>
-    <div><span class="bico"><svg><use href="#b-umb"/></svg></span><p style="margin:0"><b id="br-umb">No umbrella today</b><span id="br-umb2">Rain arrives tomorrow morning</span></p></div>
-    <div><span class="bico green"><svg><use href="#b-clock"/></svg></span><p style="margin:0"><b id="br-best">Best time out: 1 to 3 PM</b><span id="br-best2">Sunny and the warmest part of the day</span></p></div>
-    <div><span class="bico warm"><svg><use href="#b-down"/></svg></span><p style="margin:0"><b id="br-vs">5° colder than yesterday</b><span id="br-vs2">Yesterday reached 50°</span></p></div>
+    <div><span class="bico"><svg><use href="#b-coat"/></svg></span><p style="margin:0"><b id="br-wear"></b><span id="br-wear2"></span></p></div>
+    <div><span class="bico"><svg><use href="#b-umb"/></svg></span><p style="margin:0"><b id="br-umb"></b><span id="br-umb2"></span></p></div>
+    <div><span class="bico green"><svg><use href="#b-clock"/></svg></span><p style="margin:0"><b id="br-best"></b><span id="br-best2"></span></p></div>
+    <div><span class="bico warm"><svg><use href="#b-down"/></svg></span><p style="margin:0"><b id="br-vs"></b><span id="br-vs2"></span></p></div>
   </section>
   <section class="pane glass wet">
     <h2>Next 24 hours</h2>
@@ -1035,7 +1056,7 @@ body.overcast .sun, body.overcast .flare { opacity: .35; }
 
   <section class="pane glass wet rainnow">
     <h2>Rain, next 2 hours</h2>
-    <p class="head" id="rain-head">No rain expected</p>
+    <p class="head" id="rain-head"></p>
     <div class="bars" id="bars"></div>
     <div class="barx"><span>Now</span><span>30 min</span><span>1 hr</span><span>1 hr 30</span><span>2 hr</span></div>
   </section>
@@ -1067,13 +1088,13 @@ body.overcast .sun, body.overcast .flare { opacity: .35; }
           <path id="arc-done" d="M18 118 C 90 -26 310 -26 382 118" fill="none" stroke="#FFC93C" stroke-width="5" stroke-linecap="round" pathLength="100" stroke-dasharray="58 100"/>
         </svg>
         <svg id="arc-sun" style="position:absolute;width:40px;height:40px;left:calc(54% - 20px);top:-2px" viewBox="0 0 64 64"><use href="#i-sun"/></svg>
-        <div class="times"><span>Sunrise<b>7:16 AM</b></span><span class="daylen" id="daylen">9 h 16 m of daylight</span><span>Sunset<b>4:32 PM</b></span></div>
+        <div class="times"><span>Sunrise<b>–</b></span><span class="daylen" id="daylen"></span><span>Sunset<b>–</b></span></div>
       </div>
       <dl class="readings">
-        <div><dt>Wind</dt><dd id="wind">9 mph NE</dd></div>
-        <div><dt>Humidity</dt><dd id="hum">58%</dd></div>
-        <div><dt>Chance of rain</dt><dd id="pop">10%</dd></div>
-        <div><dt>Feels like</dt><dd id="fl">36°</dd></div>
+        <div><dt>Wind</dt><dd id="wind">–</dd></div>
+        <div><dt>Humidity</dt><dd id="hum">–</dd></div>
+        <div><dt>Chance of rain</dt><dd id="pop">–</dd></div>
+        <div><dt>Feels like</dt><dd id="fl">–</dd></div>
       </dl>
     </section>
   </div>
@@ -1086,39 +1107,39 @@ body.overcast .sun, body.overcast .flare { opacity: .35; }
         <path d="M14 78 A 86 86 0 0 1 186 78" fill="none" stroke="url(#uvg)" stroke-width="16" stroke-linecap="round"/>
         <path d="M14 78 A 86 86 0 0 1 186 78" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="5" stroke-linecap="round" transform="translate(0 -4)"/>
         <g id="uv-dot" transform="translate(27 38)"><circle r="12" fill="url(#knob)" stroke="rgba(0,30,0,.7)" stroke-width="1.5"/><ellipse cy="-5" rx="8" ry="5" fill="rgba(255,255,255,.7)"/></g>
-        <text id="uv-num" x="100" y="76" text-anchor="middle" font-size="34" font-weight="800" fill="currentColor">2</text>
+        <text id="uv-num" x="100" y="76" text-anchor="middle" font-size="34" font-weight="800" fill="currentColor"></text>
       </svg>
-      <p id="uv-note">Low. No protection needed today.</p>
+      <p id="uv-note"></p>
     </section>
     <section class="tile glass pane">
       <h3>Air quality</h3>
-      <div class="aq"><span class="orbdot"></span><div class="big" id="aq">32 <small>Good</small></div></div>
+      <div class="aq"><span class="orbdot"></span><div class="big" id="aq">–</div></div>
       <div class="scale" id="aq-scale" style="--at:11%"></div>
-      <p id="aq-note">Air is clean. A good day to be outside.</p>
+      <p id="aq-note">Loading air quality…</p>
     </section>
     <section class="tile glass pane">
       <h3>Wind</h3>
-      <div class="big" id="w-big">9 <small>mph</small></div>
+      <div class="big" id="w-big">–</div>
       <svg class="compass" viewBox="0 0 54 54" aria-hidden="true"><defs><radialGradient id="cmp" cx="50%" cy="115%" r="95%"><stop offset="0" stop-color="#9FE6FF"/><stop offset=".35" stop-color="#1A8BD8"/><stop offset=".7" stop-color="#0B3E7A"/><stop offset="1" stop-color="#071C3C"/></radialGradient></defs><circle cx="27" cy="27" r="25" fill="rgba(255,255,255,.5)" stroke="rgba(255,255,255,.9)" stroke-width="2"/><text x="27" y="12" text-anchor="middle" font-size="9" font-weight="800" fill="currentColor">N</text><path id="w-arrow" d="M27 12 L33 34 L27 30 L21 34 Z" fill="#1C8FD6" transform="rotate(225 27 27)"/></svg>
-      <p id="w-note">From the northeast. Gusts to 16 mph.</p>
+      <p id="w-note"></p>
     </section>
     <section class="tile glass pane">
       <h3>Rainfall</h3>
       <span class="torb gorb" data-c="rain"><svg viewBox="0 0 24 24"><path d="M12 3c0 0-6 7.5-6 11.5a6 6 0 0 0 12 0C18 10.5 12 3 12 3z" fill="#E6F8FF"/></svg></span>
-      <div class="big" id="rf-big">0 <small>in today</small></div>
-      <p id="rf-note">0.3 in expected over the next 24 hours.</p>
+      <div class="big" id="rf-big">–</div>
+      <p id="rf-note"></p>
     </section>
     <section class="tile glass pane">
       <h3>Visibility &amp; pressure</h3>
       <span class="torb gorb" data-c="partly"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z" fill="#fff"/><circle cx="12" cy="12" r="3.4" fill="#1A8BD8"/></svg></span>
-      <div class="big" id="vis">10 <small>mi</small></div>
-      <p id="pres">Pressure 30.12 inHg, rising slowly.</p>
+      <div class="big" id="vis">–</div>
+      <p id="pres"></p>
     </section>
     <section class="tile glass pane">
       <h3>Dew point</h3>
       <span class="torb gorb" data-c="moon"><svg viewBox="0 0 24 24"><path d="M12 4c0 0-5 6-5 9.5a5 5 0 0 0 10 0C17 10 12 4 12 4z" fill="#fff"/><path d="M5 19h14" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></span>
-      <div class="big" id="dew">27°</div>
-      <p id="dew-note">Dry air. Feels crisp.</p>
+      <div class="big" id="dew">–</div>
+      <p id="dew-note"></p>
     </section>
   </div>
 
@@ -1127,7 +1148,7 @@ body.overcast .sun, body.overcast .flare { opacity: .35; }
     <div class="map" id="map"></div>
     <div class="scrub"><button class="orb-btn" id="r-play" aria-label="Play radar"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M4 2l10 6-10 6z" fill="#fff"/></svg></button>
       <div class="track" id="r-track"><i id="r-fill"></i><b id="r-knob"></b></div><span id="radar-t">Loading radar</span></div>
-    <p class="radar-note">Past 2 hours of radar from RainViewer · map © OpenStreetMap, CARTO</p>
+    <p class="radar-note">Past 2 hours of radar from RainViewer · map © OpenStreetMap contributors</p>
   </section>
 </div>
 
@@ -1135,7 +1156,7 @@ body.overcast .sun, body.overcast .flare { opacity: .35; }
   <section class="pane glass wet">
     <h2>Hour by hour</h2>
     <div class="daypick" id="daypick"></div>
-    <p class="summary" id="h-sum">Sunny this afternoon, clouding over tonight. Rain moves in around 8 AM.</p>
+    <p class="summary" id="h-sum"></p>
     <div class="chart"><svg id="c-temp"></svg></div>
     <div class="axis" id="axis"></div>
   </section>
@@ -1149,7 +1170,7 @@ body.overcast .sun, body.overcast .flare { opacity: .35; }
   <section class="pane glass wet">
     <h2>Plan an outing</h2>
     <div class="plan-form">
-      <label class="field"><small>Where</small><input id="p-place" value="Central Park, New York" autocomplete="off"></label>
+      <label class="field"><small>Where</small><input id="p-place" placeholder="A park, neighborhood or city" autocomplete="off"></label>
       <label class="field"><small>Day</small><select id="p-day"></select></label>
       <label class="field"><small>Time</small><select id="p-time"></select></label>
       <button class="go" id="p-go">Check</button>
@@ -1192,7 +1213,7 @@ body.overcast .sun, body.overcast .flare { opacity: .35; }
       </ul>
       <h2 style="margin-top:16px">Health</h2>
       <ul class="toggles">
-        <li><div><b>Pollen</b><span id="pollen">Tree and grass pollen: none right now</span></div><i class="sw on" data-k="pollen"></i></li>
+        <li><div><b>Pollen</b><span id="pollen">Loading…</span></div><i class="sw on" data-k="pollen"></i></li>
         <li><div><b>Sunscreen reminders</b><span>When the UV index reaches 6</span></div><i class="sw on" data-k="sunscreen"></i></li>
       </ul>
     </section>
@@ -1200,7 +1221,7 @@ body.overcast .sun, body.overcast .flare { opacity: .35; }
   <section class="pane glass wet" style="margin-top:18px">
     <h2>Share and widget</h2>
     <div class="share-row">
-      <div class="widget" id="widget"><small id="wg-c">Queens</small><div class="wt" id="wg-t">41°</div><span class="gorb" data-c="partly" id="wg-o"><svg><use href="#i-partly"/></svg></span><p id="wg-p">Partly cloudy<br>H 45° · L 34°</p></div>
+      <div class="widget" id="widget"><small id="wg-c"></small><div class="wt" id="wg-t"></div><span class="gorb" data-c="partly" id="wg-o"><svg><use href="#i-partly"/></svg></span><p id="wg-p"></p></div>
       <div><p>Send today's weather to someone as a glossy picture. On a phone it opens the share sheet; on a computer it downloads the image.</p>
         <button class="go" id="share" style="height:46px">Share today's weather</button></div>
     </div>

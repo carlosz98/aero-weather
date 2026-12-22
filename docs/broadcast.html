@@ -108,6 +108,41 @@ body.idle .dock { opacity: 0; pointer-events: none; }
 .obs td:first-child { max-width: 40%; overflow: hidden; text-overflow: ellipsis; }
 .travel td.city { white-space: nowrap; }
 .err { color: var(--yellow); }
+
+/* ══ portrait phones: same broadcast, rearranged to fill a tall screen ══ */
+.logo { height: 100%; width: auto; }
+@media (orientation: portrait) {
+  :root { --u: min(.6vh, 1.15vw); --side: 3.5vw; }
+  .top { top: 2.5%; height: 9%; gap: 3vw; }
+  .logo { height: calc(var(--u) * 11); width: calc(var(--u) * 11); font-size: calc(var(--u) * 3.4); }
+  .title { font-size: calc(var(--u) * 5.6); }
+  .title small { font-size: calc(var(--u) * 3.8); }
+  .clock { font-size: calc(var(--u) * 3.4); }
+  .panel { left: 3.5vw; right: 3.5vw; top: 13%; bottom: 12%; }
+  .page { padding: 6% 6%; }
+  /* extended forecast: three stacked rows instead of three tall columns */
+  .ext { grid-template-columns: 1fr; grid-template-rows: repeat(3, 1fr); gap: 3%; }
+  .day { flex-direction: row; justify-content: space-between; padding: 0 5%; }
+  .day h3 { width: 22%; font-size: calc(var(--u) * 7); }
+  .day svg { width: 22%; height: 80%; }
+  .day p { width: 26%; font-size: calc(var(--u) * 4.4); min-height: 0; }
+  .lohi { width: 30%; }
+  .lohi b { font-size: calc(var(--u) * 8); }
+  /* observations and travel: bigger rows spread down the panel */
+  .obs { font-size: calc(var(--u) * 5.2); }
+  .obs th { font-size: calc(var(--u) * 3.8); padding-bottom: calc(var(--u) * 3); }
+  .obs td { padding: calc(var(--u) * 2.2) 0; }
+  .obs td:nth-child(3), .obs th:nth-child(3) { padding-left: 3vw; }
+  .travel td { font-size: calc(var(--u) * 6.2); padding: calc(var(--u) * 2.4) 0; }
+  .travel th { font-size: calc(var(--u) * 4); }
+  .travel svg { width: calc(var(--u) * 8); height: calc(var(--u) * 8); }
+  .foot { font-size: calc(var(--u) * 4); flex-direction: column; gap: calc(var(--u) * 1.5); bottom: 5%; }
+  .crawl { height: 7%; bottom: 2.5%; }
+  .crawl p { font-size: calc(var(--u) * 5); }
+  .crawl .lane { right: calc(var(--u) * 30); } .crawl .note { width: calc(var(--u) * 30); font-size: calc(var(--u) * 3.6); }
+  .dock { bottom: 11%; right: 3.5vw; left: 3.5vw; justify-content: center; flex-wrap: wrap; }
+  .dock #fs { display: none; }
+}
 </style>
 </head>
 <body>

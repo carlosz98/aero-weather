@@ -193,9 +193,11 @@ function renderHours() {
   const H = state.wx.hourly, i0 = idxNow(), D = state.wx.daily;
   const midnights = new Set(D.time.map(t => t));
   $('hours').innerHTML = Array.from({ length: 24 }, (_, n) => i0 + n).filter(i => i < H.time.length).map((i, n) => {
-    const k = kind(H.weather_code[i], H.is_day[i]), p = H.precipitation_probability[i], t = H.time[i];
+    const cur = n === 0 ? state.wx.current : null;
+    const k = cur ? kind(cur.weather_code, cur.is_day) : kind(H.weather_code[i], H.is_day[i]), p = H.precipitation_probability[i], t = H.time[i];
+    const tempNow = cur ? cur.temperature_2m : H.temperature_2m[i];
     const label = n === 0 ? 'Now' : midnights.has(t) ? dayName(t) : hh(t);
-    return `<div data-c="${k}" style="--tc:${tcol(H.temperature_2m[i])}" class="hour${n ? '' : ' now-h'}${midnights.has(t) && n ? ' daybreak' : ''}"><time>${label}</time><div class="drop">${use(k)}</div><b>${deg(H.temperature_2m[i])}</b><span class="pp">${p >= 20 ? p + '%' : ''}</span></div>`;
+    return `<div data-c="${k}" style="--tc:${tcol(tempNow)}" class="hour${n ? '' : ' now-h'}${midnights.has(t) && n ? ' daybreak' : ''}"><time>${label}</time><div class="drop">${use(k)}</div><b>${deg(tempNow)}</b><span class="pp">${p >= 20 ? p + '%' : ''}</span></div>`;
   }).join('');
 }
 
@@ -663,9 +665,9 @@ $('alert').addEventListener('click', () => { const b = $('al-body'); b.classList
 let map, pin, frames = [], layers = [], frameI = 0, playing = null, rvHost = '';
 function ensureMap() {
   if (map || !window.L) return;
-  map = L.map('map', { zoomControl: true, attributionControl: true, scrollWheelZoom: false, maxZoom: 10, minZoom: 3 }).setView([state.city.lat, state.city.lon], 7);
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { subdomains: 'abcd', maxZoom: 19,
-    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> © <a href="https://carto.com/attributions">CARTO</a> · Radar <a href="https://www.rainviewer.com/">RainViewer</a>' }).addTo(map);
+  map = L.map('map', { zoomControl: !matchMedia('(pointer: coarse)').matches, attributionControl: true, scrollWheelZoom: false, maxZoom: 10, minZoom: 3 }).setView([state.city.lat, state.city.lon], 7);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19,
+    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · Radar <a href="https://www.rainviewer.com/">RainViewer</a>' }).addTo(map);
   map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
   pin = L.marker([state.city.lat, state.city.lon], { icon: L.divIcon({ className: '', html: '<div class="pin-orb"></div>', iconSize: [22, 22], iconAnchor: [11, 11] }) }).addTo(map);
   map.on('click', () => map.scrollWheelZoom.enable());
