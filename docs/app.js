@@ -860,7 +860,7 @@ const HOLIDAY = [
   { id: 'bryant', pano: [40.75415, -73.98425, 100], name: 'Bryant Park Winter Village', boro: 'Midtown', lat: 40.7536, lon: -73.9832, wiki: 'Bryant Park', site: 'https://bryantpark.org/',
     from: '2026-10-28', to: '2027-02-28', toText: 'through Feb 28', hours: 'Rink 8 AM to 10 PM', win: [12, 21], indoor: false,
     about: 'Free-admission skating on a 17,000 sq ft rink, 180+ holiday shop kiosks and The Lodge food hall, between 40th and 42nd Streets.' },
-  { id: 'dyker', pano: [40.62135, -74.01355, 235], name: 'Dyker Heights Christmas Lights', boro: 'Brooklyn', lat: 40.6203, lon: -74.0145, wiki: 'Dyker Heights, Brooklyn', site: null,
+  { id: 'dyker', crowdR: 1300, pano: [40.62135, -74.01355, 235], name: 'Dyker Heights Christmas Lights', boro: 'Brooklyn', lat: 40.6203, lon: -74.0145, wiki: 'Dyker Heights, Brooklyn', site: null,
     from: '2026-11-25', to: '2026-12-31', toText: 'through New Year\'s Eve', hours: 'Dusk (about 4:30 PM) to 9 or 10 PM', win: [17, 21], indoor: false,
     about: 'Over-the-top displays on 83rd to 86th Streets between 11th and 13th Avenues, starting at the Spata house, 1152 84th St. D train to 79 St or R to 86 St.' },
   { id: 'wollman', pano: [40.76660, -73.97370, 320], name: 'Wollman Rink', boro: 'Central Park', lat: 40.7678, lon: -73.9747, wiki: 'Wollman Rink', site: 'https://wollmanrinknyc.com/',
@@ -869,7 +869,7 @@ const HOLIDAY = [
   { id: 'usq', pano: [40.73545, -73.99085, 10], name: 'Union Square Holiday Market', boro: 'Union Square', lat: 40.7359, lon: -73.9906, wiki: 'Union Square, Manhattan', site: 'https://urbanspacemarkets.com/pages/union-square',
     from: '2026-11-12', to: '2026-12-24', toText: 'through Dec 24 (4 PM close)', hours: 'Daily; closes 4 PM on Christmas Eve', win: [11, 20], indoor: false,
     about: 'About 200 vendors, heavy on small businesses and local makers. Free to walk; right by the 14 St–Union Sq subway station.' },
-  { id: 'nybg', pano: [40.86370, -73.87930, 120], name: 'NYBG Holiday Train Show', boro: 'The Bronx', lat: 40.8623, lon: -73.8775, wiki: 'New York Botanical Garden', site: 'https://www.nybg.org/',
+  { id: 'nybg', crowdR: 1300, pano: [40.86370, -73.87930, 120], name: 'NYBG Holiday Train Show', boro: 'The Bronx', lat: 40.8623, lon: -73.8775, wiki: 'New York Botanical Garden', site: 'https://www.nybg.org/',
     from: '2026-11-14', to: '2027-01-10', toText: 'through Jan 10', hours: 'Timed entry, ticketed; select evenings to 8 PM', win: [10, 17], indoor: true,
     about: 'Model trains running past nearly 200 New York landmarks made from bark, leaves and seeds, inside the conservatory. A good pick on a rainy or freezing day.' },
 ];
@@ -891,7 +891,7 @@ async function loadHoliday() {
     let j = await getJSON(FC + '?' + p); if (!Array.isArray(j)) j = [j];
     holData = spots.map((h, i) => ({ h, wx: j[i] }));
   } catch { holData = spots.map(h => ({ h, wx: null })); }
-  renderHoliday(); loadHolidayPhotos(spots);
+  renderHoliday(); loadHolidayPhotos(spots); loadCrowds(spots);
 }
 // the best time in each spot's window over the next 7 days, from that spot's own hourly forecast
 function bestTime({ h, wx }) {
@@ -923,6 +923,51 @@ function describe(r) {
   const sky = r.pop >= 50 ? (k === 'snow' ? 'snow likely' : 'rain likely') : r.pop >= 25 ? `${r.pop}% chance of rain` : k === 'sun' || k === 'moon' ? 'clear' : k === 'partly' ? 'partly cloudy' : 'cloudy, dry';
   return `${sky}, feels like ${deg(r.feels)}, ${r.wind < 8 ? 'light wind' : r.wind < 18 ? 'breezy' : 'windy'}`;
 }
+
+/* ── crowds: how busy each area usually gets, from real MTA subway ridership by hour at nearby stations ── */
+const RIDES = 'https://data.ny.gov/resource/5wq4-mkjj.json';
+let crowd = {}, crowdLatest = null;
+const soql = q => RIDES + '?' + new URLSearchParams(q);
+async function loadCrowds(spots) {
+  try {
+    if (!crowdLatest) {
+      const m = await getJSON(soql({ $select: 'max(transit_timestamp) as m' }), 20000);
+      crowdLatest = m[0] && m[0].m ? new Date(m[0].m + 'Z') : null;
+      if (!crowdLatest) throw new Error('no data');
+    }
+    const start = new Date(crowdLatest.getTime() - 56 * 864e5).toISOString().slice(0, 19);
+    await Promise.all(spots.map(async h => {
+      try {
+        const r = h.crowdR || 600, dLat = r / 111000, dLon = r / (111000 * Math.cos(h.lat * Math.PI / 180));
+        const rows = await getJSON(soql({
+          $select: 'date_extract_dow(transit_timestamp) as d, date_extract_hh(transit_timestamp) as h, sum(ridership) as r',
+          $where: `latitude between ${(h.lat - dLat).toFixed(5)} and ${(h.lat + dLat).toFixed(5)} AND longitude between ${(h.lon - dLon).toFixed(5)} and ${(h.lon + dLon).toFixed(5)} AND transit_timestamp >= '${start}'`,
+          $group: 'd, h', $limit: 500 }), 30000);
+        if (!rows.length) return;
+        const grid = Array.from({ length: 7 }, () => Array(24).fill(0));
+        rows.forEach(r => grid[+r.d][+r.h] += +r.r);
+        crowd[h.id] = grid;
+      } catch {}
+    }));
+  } catch {}
+  renderHoliday();
+}
+function crowdBlock(h, b) {
+  const g = crowd[h.id]; if (!g) return '';
+  const dow = b ? new Date((b.best.t + b.off) * 1000).getUTCDay() : new Date().getDay();
+  const row = g[dow], peak = Math.max(...g.flat()) || 1, dayPeak = row.indexOf(Math.max(...row));
+  const lvl = v => v / peak >= .75 ? 'Very busy' : v / peak >= .5 ? 'Busy' : v / peak >= .25 ? 'Moderate' : 'Quiet';
+  const win = Array.from({ length: h.win[1] - h.win[0] + 1 }, (_, i) => h.win[0] + i);
+  const quiet = win.reduce((a, x) => row[x] < row[a] ? x : a, win[0]);
+  const hr = x => (x % 12 || 12) + (x < 12 ? ' AM' : ' PM');
+  const dayName = ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'][dow];
+  const bars = row.slice(6, 24).map((v, i) => { const x = i + 6, on = x >= h.win[0] && x <= h.win[1];
+    return `<i class="${on ? 'win' : ''}${x === quiet ? ' best' : ''}" style="height:${Math.max(4, v / peak * 100)}%" title="${hr(x)}: ${lvl(v).toLowerCase()}"></i>`; }).join('');
+  return `<div class="crowd"><div class="crowd-head"><b>How busy it gets on ${dayName}</b><span>${lvl(row[quiet])} at ${hr(quiet)} · busiest around ${hr(dayPeak)}</span></div>
+    <div class="crowd-bars">${bars}</div><div class="crowd-axis"><span>6 AM</span><span>12 PM</span><span>6 PM</span><span>11 PM</span></div>
+    <small>From MTA subway ridership at stations nearby, recent ${dayName} (latest data ${crowdLatest.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: crowdLatest.getUTCFullYear() === new Date().getFullYear() ? undefined : 'numeric', timeZone: 'UTC' })})</small></div>`;
+}
+
 function renderHoliday() {
   if (!holData) return;
   $('hol-grid').innerHTML = holData.map(d => {
@@ -940,7 +985,7 @@ function renderHoliday() {
         <div class="chips"><span>${h.boro}</span><span>${h.indoor ? 'Indoor' : 'Outdoor'}</span></div>
         ${ph ? `<a class="credit" href="${ph.page}" target="_blank" rel="noopener">Photo: Wikipedia</a>` : ''}
         ${STREETVIEW_KEY ? `<button class="sv-btn" data-sv="${h.id}" aria-pressed="false">360° view</button>` : `<a class="sv-btn" href="${svLink(h)}" target="_blank" rel="noopener">360° view</a>`}</div>
-      <div class="hol-body"><h3>${h.name}</h3><span class="season">${h.toText} · ${h.hours}</span><p>${h.about}</p>${pick}<div class="hol-links">${links}</div></div>
+      <div class="hol-body"><h3>${h.name}</h3><span class="season">${h.toText} · ${h.hours}</span><p>${h.about}</p>${pick}${crowdBlock(h, b)}<div class="hol-links">${links}</div></div>
     </article>`;
   }).join('');
   // teaser: the best outdoor evening this week
