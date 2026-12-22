@@ -106,7 +106,7 @@ async function load(city, quiet = false) {
     render();
     loading(false);
     // the rest arrives on its own
-    loadAir(city); loadAlerts(city); loadRadar(); loadMTA(); refreshSaved(); checkNotices();
+    loadAir(city); loadAlerts(city); loadRadar(); loadMTA(); refreshSaved(); checkNotices(); loadHoliday();
     if (document.querySelector('[data-view=plan]').classList.contains('on')) loadHistory();
   } catch (e) {
     if (seq !== loadSeq) return;
@@ -477,7 +477,7 @@ $('locate').addEventListener('click', () => {
 });
 
 /* ── units ─────────────────────────────────────────────── */
-function setUnit(u) { state.unit = u; store.set('unit', u); if (state.wx) { render(); renderAir(); if (state.hist) renderHistory(); if (planLast) runPlan(true); } }
+function setUnit(u) { state.unit = u; store.set('unit', u); if (state.wx) { render(); renderAir(); renderHoliday(); if (state.hist) renderHistory(); if (planLast) runPlan(true); } }
 $('u-f').addEventListener('click', () => setUnit('F'));
 $('u-c').addEventListener('click', () => setUnit('C'));
 
@@ -487,6 +487,7 @@ function showTab(t) {
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.dataset.view === t));
   if (t === 'hourly' && state.wx) requestAnimationFrame(drawCharts);
   if (t === 'plan' && state.wx && !state.hist) loadHistory();
+  if (t === 'plan') ensureHolMap();
   if (t === 'today' && map) setTimeout(() => map.invalidateSize(), 50);
 }
 document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
@@ -806,7 +807,7 @@ document.addEventListener('click', e => {
 function toast(k, title, text, ms = 6000) {
   const el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role', 'status');
   el.innerHTML = `${orb(k)}<div><b></b><span></span></div><button aria-label="Dismiss">×</button>`;
-  el.querySelector('b').textContent = title; el.querySelector('span').textContent = text;
+  el.querySelector(':scope > div > b').textContent = title; el.querySelector(':scope > div > span').textContent = text;
   el.querySelector('button').onclick = () => el.remove();
   $('toasts').appendChild(el); setTimeout(() => el.remove(), ms);
 }
@@ -843,6 +844,148 @@ function checkNotices(force = false) {
     notify('storm', `${l} train: ${mta[l].type}`, mta[l].text.slice(0, 140), 'mta-' + l);
   }
 }
+
+
+/* ── Holiday NYC: seasonal spots, real photos, and the best time to go from each spot's forecast ── */
+// Dates from each venue's 2026 announcements. win = the hours worth going (local), for picking the best time.
+// Google Maps Embed API key for the 360° view inside the cards (free for embeds).
+// Leave empty and the 360° button opens Street View in Google Maps instead.
+const STREETVIEW_KEY = '';
+const svEmbed = h => `https://www.google.com/maps/embed/v1/streetview?key=${STREETVIEW_KEY}&location=${h.pano[0]},${h.pano[1]}&heading=${h.pano[2]}&pitch=8&fov=90`;
+const svLink = h => `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${h.pano[0]},${h.pano[1]}&heading=${h.pano[2]}&pitch=8&fov=90`;
+const HOLIDAY = [
+  { id: 'rock', pano: [40.75835, -73.97790, 300], name: 'Rockefeller Center Christmas Tree', boro: 'Midtown', lat: 40.7587, lon: -73.9787, wiki: 'Rockefeller Center Christmas Tree', site: 'https://www.rockefellercenter.com/',
+    from: '2026-12-02', to: '2027-01-15', toText: 'through mid-January', hours: 'Lit daily 5 AM to midnight', win: [17, 22], indoor: false,
+    about: 'The famous Norway spruce above the rink, under more than 50,000 lights. Busiest on weekend evenings; weekday mornings are calmest.' },
+  { id: 'bryant', pano: [40.75415, -73.98425, 100], name: 'Bryant Park Winter Village', boro: 'Midtown', lat: 40.7536, lon: -73.9832, wiki: 'Bryant Park', site: 'https://bryantpark.org/',
+    from: '2026-10-28', to: '2027-02-28', toText: 'through Feb 28', hours: 'Rink 8 AM to 10 PM', win: [12, 21], indoor: false,
+    about: 'Free-admission skating on a 17,000 sq ft rink, 180+ holiday shop kiosks and The Lodge food hall, between 40th and 42nd Streets.' },
+  { id: 'dyker', pano: [40.62135, -74.01355, 235], name: 'Dyker Heights Christmas Lights', boro: 'Brooklyn', lat: 40.6203, lon: -74.0145, wiki: 'Dyker Heights, Brooklyn', site: null,
+    from: '2026-11-25', to: '2026-12-31', toText: 'through New Year\'s Eve', hours: 'Dusk (about 4:30 PM) to 9 or 10 PM', win: [17, 21], indoor: false,
+    about: 'Over-the-top displays on 83rd to 86th Streets between 11th and 13th Avenues, starting at the Spata house, 1152 84th St. D train to 79 St or R to 86 St.' },
+  { id: 'wollman', pano: [40.76660, -73.97370, 320], name: 'Wollman Rink', boro: 'Central Park', lat: 40.7678, lon: -73.9747, wiki: 'Wollman Rink', site: 'https://wollmanrinknyc.com/',
+    from: '2026-10-28', to: '2027-03-16', toText: 'through Mar 16', hours: 'Open daily; tickets online', win: [11, 20], indoor: false,
+    about: 'Skating in the southeast corner of Central Park with the Midtown skyline right behind the rink. Enter at 59th St and Sixth Ave.' },
+  { id: 'usq', pano: [40.73545, -73.99085, 10], name: 'Union Square Holiday Market', boro: 'Union Square', lat: 40.7359, lon: -73.9906, wiki: 'Union Square, Manhattan', site: 'https://urbanspacemarkets.com/pages/union-square',
+    from: '2026-11-12', to: '2026-12-24', toText: 'through Dec 24 (4 PM close)', hours: 'Daily; closes 4 PM on Christmas Eve', win: [11, 20], indoor: false,
+    about: 'About 200 vendors, heavy on small businesses and local makers. Free to walk; right by the 14 St–Union Sq subway station.' },
+  { id: 'nybg', pano: [40.86370, -73.87930, 120], name: 'NYBG Holiday Train Show', boro: 'The Bronx', lat: 40.8623, lon: -73.8775, wiki: 'New York Botanical Garden', site: 'https://www.nybg.org/',
+    from: '2026-11-14', to: '2027-01-10', toText: 'through Jan 10', hours: 'Timed entry, ticketed; select evenings to 8 PM', win: [10, 17], indoor: true,
+    about: 'Model trains running past nearly 200 New York landmarks made from bark, leaves and seeds, inside the conservatory. A good pick on a rainy or freezing day.' },
+];
+const ymd = t => { const d = local(t); return d.toISOString().slice(0, 10); };
+let holData = null, holMap = null, holPhotos = {};
+function holidayActive() {
+  if (!state.wx) return [];
+  const near = Math.abs(state.city.lat - 40.73) < 0.6 && Math.abs(state.city.lon + 73.93) < 0.7;
+  const today = ymd(nowT());
+  return near ? HOLIDAY.filter(h => today >= h.from && today <= h.to) : [];
+}
+async function loadHoliday() {
+  const spots = holidayActive();
+  $('holiday').classList.toggle('hidden', !spots.length); $('hol-teaser').classList.toggle('hidden', !spots.length);
+  if (!spots.length) return;
+  try {
+    const p = new URLSearchParams({ latitude: spots.map(h => h.lat).join(','), longitude: spots.map(h => h.lon).join(','), timezone: 'auto', timeformat: 'unixtime', forecast_days: 7,
+      temperature_unit: 'fahrenheit', wind_speed_unit: 'mph', hourly: 'temperature_2m,apparent_temperature,precipitation_probability,weather_code,wind_speed_10m,is_day' });
+    let j = await getJSON(FC + '?' + p); if (!Array.isArray(j)) j = [j];
+    holData = spots.map((h, i) => ({ h, wx: j[i] }));
+  } catch { holData = spots.map(h => ({ h, wx: null })); }
+  renderHoliday(); loadHolidayPhotos(spots);
+}
+// the best time in each spot's window over the next 7 days, from that spot's own hourly forecast
+function bestTime({ h, wx }) {
+  if (!wx) return null;
+  const H = wx.hourly, off = wx.utc_offset_seconds, now = nowT(), out = [];
+  const byDay = {};
+  H.time.forEach((t, i) => {
+    if (t < now - 1800) return;
+    const d = new Date((t + off) * 1000), hr = d.getUTCHours(), key = d.toISOString().slice(0, 10);
+    if (hr < h.win[0] || hr > h.win[1] || key > h.to) return;
+    (byDay[key] = byDay[key] || []).push(i);
+  });
+  for (const [key, idx] of Object.entries(byDay)) {
+    const pop = Math.max(...idx.map(i => H.precipitation_probability[i] ?? 0)), feels = idx.reduce((a, i) => a + H.apparent_temperature[i], 0) / idx.length;
+    const wind = Math.max(...idx.map(i => H.wind_speed_10m[i])), code = Math.max(...idx.map(i => H.weather_code[i]));
+    const score = h.indoor ? -pop * .2 : -pop * 1.2 - Math.max(0, 40 - feels) * 1.4 - Math.max(0, wind - 10) * 1.5;
+    out.push({ key, idx, pop, feels, wind, code, score, t: H.time[idx[0]], day: H.is_day[idx[Math.floor(idx.length / 2)]] });
+  }
+  if (!out.length) return null;
+  const best = out.reduce((a, b) => b.score > a.score ? b : a), first = out[0];
+  return { best, first, off };
+}
+function dayLabel(r, off) {
+  const today = new Date((nowT() + off) * 1000).toISOString().slice(0, 10), tom = new Date((nowT() + off + 86400) * 1000).toISOString().slice(0, 10);
+  return r.key === today ? 'Today' : r.key === tom ? 'Tomorrow' : new Date((r.t + off) * 1000).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' });
+}
+function describe(r) {
+  const k = kind(r.code, r.day);
+  const sky = r.pop >= 50 ? (k === 'snow' ? 'snow likely' : 'rain likely') : r.pop >= 25 ? `${r.pop}% chance of rain` : k === 'sun' || k === 'moon' ? 'clear' : k === 'partly' ? 'partly cloudy' : 'cloudy, dry';
+  return `${sky}, feels like ${deg(r.feels)}, ${r.wind < 8 ? 'light wind' : r.wind < 18 ? 'breezy' : 'windy'}`;
+}
+function renderHoliday() {
+  if (!holData) return;
+  $('hol-grid').innerHTML = holData.map(d => {
+    const { h } = d, b = bestTime(d), ph = holPhotos[h.wiki];
+    let pick = '<div class="hol-pick"><span class="gorb" data-c="cloud"><svg><use href="#i-cloud"/></svg></span><div><b>Forecast unavailable</b><span>Check back in a moment</span></div></div>';
+    if (b) {
+      const k = kind(b.best.code, b.best.day), when = dayLabel(b.best, b.off), win = `${h.win[0] % 12 || 12}${h.win[0] < 12 ? ' AM' : ' PM'}–${h.win[1] % 12 || 12} PM`;
+      const tonight = b.first.key !== b.best.key ? `${dayLabel(b.first, b.off)}: ${describe(b.first)}` : 'That\'s the nicest window in the forecast';
+      pick = `<div class="hol-pick">${orb(k)}<div><b>${h.indoor ? 'Indoors, so any day works. Getting there ' + when.replace(/^(Today|Tomorrow)$/, m => m.toLowerCase()) + ':' : 'Best time: ' + when + ', ' + win}</b><span>${describe(b.best)}</span><span>${tonight}</span></div></div>`;
+    }
+    const links = `<a class="w7" href="https://www.google.com/maps/dir/?api=1&destination=${h.lat},${h.lon}" target="_blank" rel="noopener">Directions</a>` +
+      (h.site ? `<a class="w7" href="${h.site}" target="_blank" rel="noopener">Official site</a>` : '');
+    return `<article class="glass pane hol-card" id="hol-${h.id}">
+      <div class="hol-photo">${ph ? `<img src="${ph.src}" alt="${h.name}" loading="lazy">` : '<span class="ph-empty">Loading photo…</span>'}
+        <div class="chips"><span>${h.boro}</span><span>${h.indoor ? 'Indoor' : 'Outdoor'}</span></div>
+        ${ph ? `<a class="credit" href="${ph.page}" target="_blank" rel="noopener">Photo: Wikipedia</a>` : ''}
+        ${STREETVIEW_KEY ? `<button class="sv-btn" data-sv="${h.id}" aria-pressed="false">360° view</button>` : `<a class="sv-btn" href="${svLink(h)}" target="_blank" rel="noopener">360° view</a>`}</div>
+      <div class="hol-body"><h3>${h.name}</h3><span class="season">${h.toText} · ${h.hours}</span><p>${h.about}</p>${pick}<div class="hol-links">${links}</div></div>
+    </article>`;
+  }).join('');
+  // teaser: the best outdoor evening this week
+  const outdoor = holData.filter(d => !d.h.indoor).map(d => ({ d, b: bestTime(d) })).filter(x => x.b);
+  if (outdoor.length) {
+    const top = outdoor.reduce((a, x) => x.b.best.score > a.b.best.score ? x : a);
+    $('hol-teaser-t').textContent = `Best outdoor pick: ${top.d.h.name}, ${dayLabel(top.b.best, top.b.off).replace(/^(Today|Tomorrow)$/, m => m.toLowerCase())} (${describe(top.b.best)})`;
+  }
+  ensureHolMap();
+}
+async function loadHolidayPhotos(spots) {
+  const titles = [...new Set(spots.map(h => h.wiki))];
+  try {
+    const p = new URLSearchParams({ action: 'query', format: 'json', origin: '*', prop: 'pageimages|info', inprop: 'url', piprop: 'thumbnail', pithumbsize: 960, redirects: 1, titles: titles.join('|') });
+    const j = await getJSON('https://en.wikipedia.org/w/api.php?' + p);
+    const alias = {}; [...(j.query.normalized || []), ...(j.query.redirects || [])].forEach(r => alias[r.from] = r.to);
+    const byTitle = {}; Object.values(j.query.pages || {}).forEach(pg => { if (pg.thumbnail) byTitle[pg.title] = { src: pg.thumbnail.source, page: pg.fullurl }; });
+    titles.forEach(t => { let k = t; for (let n = 0; n < 3 && alias[k]; n++) k = alias[k]; if (byTitle[k]) holPhotos[t] = byTitle[k]; });
+  } catch {}
+  titles.filter(t => !holPhotos[t]).forEach(t => holPhotos[t] = null);
+  renderHoliday();
+  document.querySelectorAll('.hol-photo .ph-empty').forEach(e => e.textContent = 'Photo unavailable');
+}
+function ensureHolMap() {
+  if (!window.L || !holData || !document.querySelector('[data-view=plan]').classList.contains('on')) return;
+  if (!holMap) {
+    holMap = L.map('hol-map', { zoomControl: !matchMedia('(pointer: coarse)').matches, scrollWheelZoom: false, attributionControl: true });
+    holMap.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(holMap);
+    const lbl = () => $('hol-map').classList.toggle('labels', holMap.getZoom() >= 13);
+    holMap.on('zoomend', lbl);
+    holData.forEach(({ h }) => L.marker([h.lat, h.lon], { title: h.name, icon: L.divIcon({ className: '', html: `<div class="hol-pin${h.indoor ? ' in' : ''}"><i></i><b>${h.name.replace(' Christmas Tree', '').replace(' Christmas Lights', ' lights').replace('NYBG ', '')}</b></div>`, iconSize: [20, 20], iconAnchor: [10, 10] }) })
+      .addTo(holMap).on('click', () => document.getElementById('hol-' + h.id)?.scrollIntoView({ behavior: 'smooth', block: 'center' })));
+  }
+  setTimeout(() => { holMap.invalidateSize(); holMap.fitBounds(holData.map(({ h }) => [h.lat, h.lon]), { padding: [36, 36] }); }, 60);
+}
+$('hol-grid').addEventListener('click', e => {
+  const b = e.target.closest('button.sv-btn'); if (!b) return;
+  const h = HOLIDAY.find(x => x.id === b.dataset.sv), box = b.closest('.hol-photo'), on = b.getAttribute('aria-pressed') !== 'true';
+  b.setAttribute('aria-pressed', on); b.textContent = on ? 'Photo' : '360° view';
+  box.classList.toggle('sv-on', on);
+  let f = box.querySelector('iframe');
+  if (on && !f) { f = document.createElement('iframe'); f.src = svEmbed(h); f.title = `Street View: ${h.name}`; f.loading = 'lazy'; f.allowFullscreen = true; f.referrerPolicy = 'no-referrer-when-downgrade'; box.appendChild(f); }
+});
+$('hol-teaser').addEventListener('click', () => { showTab('plan'); setTimeout(() => $('holiday').scrollIntoView({ behavior: 'smooth', block: 'start' }), 80); });
 
 /* ── start ─────────────────────────────────────────────── */
 document.querySelectorAll('.wet').forEach(w => w.insertAdjacentHTML('beforeend', '<i class="trickle" aria-hidden="true"></i>'));
