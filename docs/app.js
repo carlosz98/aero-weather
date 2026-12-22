@@ -140,7 +140,7 @@ function render() {
   $('feels').textContent = 'Feels like ' + deg(c.apparent_temperature);
   $('hl').textContent = `High ${deg(D.temperature_2m_max[ti])}, low ${deg(D.temperature_2m_min[ti])}`;
   $('u-f').setAttribute('aria-pressed', !isC()); $('u-c').setAttribute('aria-pressed', isC());
-  renderBrief(); renderHours(); renderRainNow(); renderCommute(); renderWeek(); renderToday(); renderDetails(); renderWidget(); renderSaved();
+  renderBrief(); renderHours(); renderRainNow(); renderCommute(); renderWeek(); renderToday(); renderDetails(); renderWidget(); renderSaved(); renderBot();
   fillPlanDays();
   if (document.querySelector('[data-view=hourly]').classList.contains('on')) drawCharts();
 }
@@ -709,6 +709,8 @@ $('r-play').addEventListener('click', () => frames.length && setPlay(!playing));
 $('r-track').addEventListener('click', e => { if (!frames.length) return; setPlay(false); const r = $('r-track').getBoundingClientRect(); showFrame(Math.round((e.clientX - r.left) / r.width * (frames.length - 1))); });
 
 /* ── switches ──────────────────────────────────────────── */
+if (state.prefs.orbi === undefined) state.prefs.orbi = true;
+$('bot').hidden = !state.prefs.orbi;
 document.querySelectorAll('.sw').forEach(w => {
   const k = w.dataset.k; w.setAttribute('role', 'switch'); w.tabIndex = 0;
   const set = on => { w.classList.toggle('on', on); w.setAttribute('aria-checked', on); };
@@ -718,7 +720,8 @@ document.querySelectorAll('.sw').forEach(w => {
     if (on && ['rain', 'freeze', 'severe', 'transit', 'sunscreen'].includes(k) && 'Notification' in window && Notification.permission === 'default') { try { await Notification.requestPermission(); } catch {} }
     if (k === 'music') { on ? AeroMusic.play('aero') : AeroMusic.stop(); $('music').setAttribute('aria-pressed', on); }
     if (k === 'wxsound') wxSound(on);
-    if (on && k !== 'music' && k !== 'wxsound' && k !== 'pops') checkNotices(true);
+    if (k === 'orbi') { $('bot').hidden = !on; if (on) { renderBot(); botSay(botN++); } }
+    if (on && k !== 'music' && k !== 'wxsound' && k !== 'pops' && k !== 'orbi') checkNotices(true);
   };
   w.addEventListener('click', flip);
   w.addEventListener('keydown', e => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), flip()));
@@ -802,6 +805,56 @@ document.addEventListener('click', e => {
     o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + .2); setTimeout(() => ctx.close(), 400); } catch {}
   setTimeout(() => b.classList.remove('pop'), 4000);
 });
+
+
+/* ── Orbi: a little glass robot that dresses for the real weather and gives tips from it ── */
+let botTips = [], botN = 0, botTimer, botUrgent = 0, botGreeted = false;
+function renderBot() {
+  const w = state.wx; if (!w) return;
+  const c = w.current, k = kind(c.weather_code, c.is_day), bot = $('bot');
+  const wet = document.body.classList.contains('raining') && k !== 'snow';
+  bot.classList.toggle('m-rain', wet);
+  bot.classList.toggle('m-sun', !wet && c.is_day && (k === 'sun' || k === 'partly') && (c.cloud_cover ?? 0) < 60);
+  bot.classList.toggle('m-cold', c.apparent_temperature < 45 || k === 'snow');
+  const hr = local(nowT()).getUTCHours();
+  bot.classList.toggle('m-sleep', !c.is_day && (hr >= 22 || hr < 6));
+  const t = id => ($(id) && $(id).textContent.trim()) || '';
+  const D = w.daily, ti = todayIdx(), now = nowT(), urgent = [], tips = [];
+  if (!$('alert').classList.contains('hidden') && t('al-title')) urgent.push(['Heads up: ' + t('al-title'), `${t('al-sub')}. Tap the yellow bar up top for the official details.`]);
+  const rn = document.querySelector('.rainnow');
+  if (rn && !rn.classList.contains('dry')) { const h = rn.querySelector('.head'); if (h && h.textContent.trim()) urgent.push(['Rain nearby', h.textContent.trim() + '. Check the radar below to see it move.']); }
+  if (state.aq && state.aq.us_aqi > 100) urgent.push(['Air quality', `AQI ${Math.round(state.aq.us_aqi)}. Sensitive groups should take it easy outside today.`]);
+  tips.push([`Right now in ${state.city.name}`, `${t('cond')}, ${t('temp')}. ${t('feels')}.`]);
+  tips.push(['What to wear', `${t('br-wear')}. ${t('br-wear2')}.`]);
+  tips.push([t('br-umb'), t('br-umb2')]);
+  tips.push([t('br-best'), t('br-best2')]);
+  if (c.is_day && D.sunset[ti] > now) tips.push(['Sunset', `The sun sets at ${hm(D.sunset[ti])}${D.sunset[ti] - now < 7200 ? ', so it gets dark soon' : ''}.`]);
+  if (D.uv_index_max[ti] >= 6) tips.push(['Sun protection', `UV gets up to ${Math.round(D.uv_index_max[ti])} today. Sunscreen is a good idea around midday.`]);
+  tips.push(['Compared to yesterday', `${t('br-vs')}. ${t('br-vs2')}.`]);
+  const H = holidayActive();
+  if (H && H.length) tips.push(['Holiday tip', `Open the Plan tab for ${H.length} NYC holiday spots, with the best time to go and how busy each one gets.`]);
+  botTips = [...urgent, ...tips].filter(([a, b]) => a && b && !/undefined|NaN/.test(a + b));
+  botUrgent = urgent.length;
+}
+function botSay(i) {
+  if (!botTips.length) return;
+  const [a, b] = botTips[i % botTips.length], say = $('bot-say');
+  $('bot-text').innerHTML = '<b></b><span></span>';
+  $('bot-text').querySelector('b').textContent = a; $('bot-text').querySelector('span').textContent = b;
+  say.hidden = false; $('bot').classList.add('m-talk', 'm-wave');
+  clearTimeout(botTimer); botTimer = setTimeout(() => { say.hidden = true; $('bot').classList.remove('m-talk', 'm-wave'); }, 7000);
+  if (state.prefs.pops) try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)(), o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(880, ctx.currentTime); o.frequency.setValueAtTime(1320, ctx.currentTime + .07);
+    g.gain.setValueAtTime(.08, ctx.currentTime); g.gain.exponentialRampToValueAtTime(.0001, ctx.currentTime + .2);
+    o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + .22); setTimeout(() => ctx.close(), 400);
+  } catch {}
+}
+$('bot-btn').addEventListener('click', () => { renderBot(); botSay(botN++); });
+// say the most useful thing once a day after the page loads (alerts and rain first)
+setTimeout(() => { if (!state.wx || botGreeted || !state.prefs.orbi) return; botGreeted = true; renderBot(); const seen = store.get('seen', {}), today = new Date().toDateString();
+  if (botUrgent || seen.orbi !== today) { seen.orbi = today; store.set('seen', seen); botSay(0); botN = 1; } }, 6000);
+$('bot-say').addEventListener('click', () => { $('bot-say').hidden = true; $('bot').classList.remove('m-talk', 'm-wave'); });
 
 /* ── banners and notifications ─────────────────────────── */
 function toast(k, title, text, ms = 6000) {
